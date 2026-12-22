@@ -1,0 +1,25 @@
+import { addPerson, newKey, publicPeople, removePerson } from '../lib/core.js';
+import { adminChange, hasCookie, json, readBody, requireRole, wrap } from '../lib/http.js';
+import { read } from '../lib/store.js';
+
+export const GET = wrap(async (request) => {
+  hasCookie(request);
+  const state = await read(), role = requireRole(request, state, 'admin', 'family', 'setup');
+  if (role === 'setup') return json({ ok: true, role });
+  const out = { ok: true, role, now: Date.now(), people: publicPeople(state) };
+  if (role === 'admin') out.places = Object.entries(state.places).map(([id, p]) => ({ id, ...p }));
+  return json(out);
+});
+export const POST = wrap(async (request) => {
+  const { name } = await readBody(request);
+  return json({ ok: true, ...(await adminChange(request, (s) => addPerson(s, name, Date.now()))) });
+});
+export const PUT = wrap(async (request) => {
+  const { id } = await readBody(request);
+  return json({ ok: true, ...(await adminChange(request, (s) => newKey(s, String(id)))) });
+});
+export const DELETE = wrap(async (request) => {
+  const { id } = await readBody(request);
+  await adminChange(request, (s) => { removePerson(s, String(id)); });
+  return json({ ok: true });
+});

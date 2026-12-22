@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Family Map</title><meta name="robots" content="noindex"><meta name="theme-color" content="#8f3324">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/leaflet/leaflet.css"><link rel="stylesheet" href="/style.css"></head><body>
+<form id="login" class="gate" hidden><h1>Family Map</h1><p class="soft">Just for us. Type your password.</p>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<button class="main">Open the map</button><p id="loginMsg" class="bad" role="alert"></p>
+<p class="small"><a href="/start">Want a map like this for your own family?</a></p></form>
+<form id="setup" class="gate" hidden><h1>Choose your passwords</h1>
+<p>The <b>admin</b> password is only for you. It lets you add and remove people, places and alerts.</p>
+<label for="sAdmin">Your admin password</label><input id="sAdmin" type="password" autocomplete="new-password" minlength="10" required>
+<p>The <b>family</b> password only opens the map. Share this one.</p>
+<label for="sFamily">Family password</label><input id="sFamily" type="password" autocomplete="off" minlength="10" required>
+<label class="check"><input id="sShow" type="checkbox"> Show what I typed</label>
+<p class="small soft">At least 10 characters each. A few words are easier to remember. Write them down somewhere safe.</p>
+<button class="main">Save and open the map</button><p id="setupMsg" class="bad" role="alert"></p></form>
+<div id="app" hidden><section id="side">
+<div class="top"><h1>Family Map</h1><button id="refresh">Refresh</button></div>
+<p id="status" class="small soft" role="status"></p><ul id="list"></ul>
+<div id="invite" class="box" hidden></div>
+<div id="admin" hidden>
+<details id="people"><summary>Add or remove people</summary>
+<form id="addForm"><p><label for="newName">Name</label></p><div class="row"><input id="newName" maxlength="30" autocomplete="off" required style="flex:1 1 10rem;width:auto"><button class="main">Add</button></div></form>
+<p id="addMsg" class="bad" role="alert"></p><div id="manage"></div></details>
+<details id="places"><summary>Places and alerts</summary>
+<p>Get an alert on this device when someone gets to or leaves a place.</p>
+<p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p>
+<div id="placeList"></div>
+<form id="placeForm"><h2>Add a place</h2><label for="plName">Name</label><input id="plName" maxlength="30" placeholder="Home" autocomplete="off" required>
+<label for="plSize">Size</label><select id="plSize"><option value="150">House or store (500 ft)</option><option value="250">Church or school (800 ft)</option><option value="800">Neighborhood (half a mile)</option><option value="2500">Small town (a mile and a half)</option></select>
+<p id="plSpot">Tap the spot on the map.</p><div id="plWho" class="row"></div>
+<button class="main">Save place</button><p id="plMsg" class="bad" role="alert"></p></form></details>
+<details><summary>Change passwords</summary><form id="pwForm">
+<label for="cur">Current admin password</label><input id="cur" type="password" autocomplete="current-password" required>
+<label for="newFam">New family password</label><input id="newFam" type="password" autocomplete="off" minlength="10">
+<label for="newAdm">New admin password</label><input id="newAdm" type="password" autocomplete="new-password" minlength="10">
+<p class="small soft">Fill in one or both. Changing one signs out everybody who was using it. Phones keep checking in.</p>
+<button class="main">Save</button><p id="pwMsg" role="status"></p></form></details></div>
+<details><summary>How this works</summary>
+<p>Android phones with the app check in when they move. iPhones check in when their Shortcut runs.</p>
+<p>So an old time usually means that person hasn't moved, or their phone is off or has no signal.</p>
+<p>Only the last spot is kept. There is no trail of where anyone has been.</p></details>
+<p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false">Satellite</button></div></div>
+<script src="/leaflet/leaflet.js"></script><script type="module" src="/app.js"></script></body></html>

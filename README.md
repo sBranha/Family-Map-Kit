@@ -1,0 +1,28 @@
+# Family Map
+
+A private map of where your family was last. Each family runs its own copy, on its own free Vercel account, with its own passwords. Nothing is sent to anyone else's copy.
+
+[![Deploy to Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FsBranha%2FFamily-Map-Kit&project-name=our-family-map&repository-name=our-family-map&env=SETUP_PASSWORD&envDescription=Make%20up%20a%20password%20of%208%20or%20more%20characters.%20You%20use%20it%20once%2C%20to%20choose%20your%20real%20passwords.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
+
+## Set it up (about 10 minutes)
+
+1. Tap the button. Sign in to Vercel or make a free Hobby account, and connect a free GitHub account. Keep your copy private.
+2. When it asks for `SETUP_PASSWORD`, make one up (8 characters or more). You use it once.
+3. Let it create a **Blob** store and keep it **private**.
+4. Tap **Deploy**, then open your new site.
+5. Sign in with the setup password. Choose an admin password for you and a family password to share.
+6. Open **Add or remove people**, add each person, and send each one their own invite link.
+
+**Android:** open the invite link, install the app, tap **Connect the app**, and set location to **Allow all the time**.
+
+**iPhone:** open the invite link and follow the steps to make a small shortcut. Add an automation for arriving and leaving so it sends by itself.
+
+## Good to know
+
+- Only each person's last spot is kept. There is no history.
+- Family sign-ins can only look. The admin adds people, places and alerts.
+- Lost the admin password? Change `SETUP_PASSWORD` in your Vercel project settings, redeploy, and sign in with the new one.
+- Satellite photos come from the U.S. Geological Survey and cover the United States.
+- Vercel's free plan allows 2,000 saves a month. The map slows down before it gets there.
+
+Map data © OpenStreetMap contributors. Uses [Leaflet](https://leafletjs.com).

@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hashPassword, autoGap, emptyState, WRITE_BUDGET } from '../lib/core.js';
+import { setBackend } from '../lib/store.js';
+import * as login from '../api/login.js';
+import * as people from '../api/people.js';
+import * as checkin from '../api/checkin.js';
+import * as places from '../api/places.js';
+import * as notify from '../api/notify.js';
+import { setSender } from '../lib/push.js';
+
+process.env.SETUP_PASSWORD = 'setup-word-1';
+const HASHED = { admin: hashPassword('test-pass-phrase'), family: hashPassword('family-pass-1') };
+let mem, etag;
+const reset = () => { mem = JSON.stringify({ ...emptyState(), auth: { ...HASHED, setupUsed: 'x' } }); etag = 1; delete process.env.SETUP_PASSWORD; };
+setBackend({
+  async read() { await new Promise((r) => setTimeout(r, 5)); return { state: mem ? JSON.parse(mem) : emptyState(), etag: mem ? etag : null }; },
+  async write(s, e) { if ((mem ? etag : null) !== e) return false; mem = JSON.stringify(s); etag++; return true; },
+});
+const req = (method, body, headers = {}) => new Request('https://x.test/api', { method, headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body) });
+const signIn = async (password = 'test-pass-phrase') => (await login.POST(req('POST', { password }))).headers.get('set-cookie').split(';')[0];
+const add = async (cookie, name) => (await people.POST(req('POST', { name }, { cookie }))).json();
+const send = (key, b) => checkin.POST(req('POST', { key, lat: '34.1', lon: '-86.3', ...b }));
+
+test('map data needs the password', async () => {
+  reset();
+  for (const m of ['GET', 'POST', 'PUT', 'DELETE']) assert.equal((await people[m](req(m, m === 'GET' ? null : { name: 'a' }))).status, 401);
+  assert.equal((await login.POST(req('POST', { password: 'nope' }))).status, 401);
+  const c = await signIn();
+  assert.equal((await people.GET(req('GET', null, { cookie: c }))).status, 200);
+  assert.equal((await people.GET(req('GET', null, { cookie: c.slice(0, -2) + 'zz' }))).status, 401);
+  assert.equal((await people.GET(req('GET', null, { cookie: '__Host-family=admin.99999999999999.abc' }))).status, 401);
+});
+
+test('check in, last spot only, and a personal key cannot read the map', async () => {
+  reset();
+  const c = await signIn(), a = await add(c, 'Mom');
+  assert.equal((await send(a.key)).status, 200);
+  const list = await (await people.GET(req('GET', null, { cookie: c }))).json();
+  assert.deepEqual([list.people[0].last.lat, list.people[0].last.lon], [34.1, -86.3]);
+  assert.ok(!JSON.stringify(list).includes('keyHash') && !mem.includes(a.key));
+  assert.equal((await people.GET(req('GET', null, { authorization: `Bearer ${a.key}` }))).status, 401);
+  assert.equal((await send(a.key)).status, 200);
+  assert.equal((await (await send(a.key, { auto: true })).json()).saved, false);
+});
+
+test('bad keys and bad locations are refused', async () => {
+  reset();
+  const c = await signIn(), a = await add(c, 'Mom');
+  assert.equal((await send('fm___proto___x')).status, 401);
+  assert.equal((await send(a.key.slice(0, -1) + (a.key.endsWith('A') ? 'B' : 'A'))).status, 401);
+  for (const b of [{ lat: '' }, { lat: 'abc' }, { lat: 91 }, { lat: 0, lon: 0 }, { lat: null }]) assert.equal((await send(a.key, b)).status, 400);
+  assert.equal((await send(a.key, { lat: '34,25', lon: '-86,1' })).status, 200);
+  const k2 = await (await people.PUT(req('PUT', { id: a.id }, { cookie: c }))).json();
+  assert.equal((await send(a.key)).status, 401);
+  assert.equal((await checkin.DELETE(req('DELETE', null, { authorization: `Bearer ${k2.key}` }))).status, 200);
+  assert.equal(JSON.parse(mem).people[a.id].last, null);
+  await people.DELETE(req('DELETE', { id: a.id }, { cookie: c }));
+  assert.equal((await send(k2.key)).status, 401);
+});
+
+test('two phones at once both land', async () => {
+  reset();
+  const c = await signIn(), ks = [];
+  for (const n of ['A', 'B', 'C']) ks.push((await add(c, n)).key);
+  const rs = await Promise.all(ks.map((k) => send(k)));
+  assert.ok(rs.every((r) => r.status === 200));
+  assert.ok(Object.values(JSON.parse(mem).people).every((p) => p.last));
+});
+
+test('monthly storage guard', async () => {
+  reset();
+  const c = await signIn(), a = await add(c, 'Mom');
+  const s = JSON.parse(mem); s.usage.writes = WRITE_BUDGET; mem = JSON.stringify(s);
+  assert.equal((await send(a.key, { auto: true })).status, 503);
+  assert.equal((await send(a.key)).status, 200);
+  const t = Date.UTC(2027, 0, 2), st = emptyState();
+  assert.equal(autoGap(st, t), 240000);
+  st.usage = { month: '2027-01', writes: 900 };
+  assert.equal(autoGap(st, t), 1200000);
+});
+
+test('password guessing is slowed', async () => {
+  const h = { 'x-forwarded-for': '9.9.9.9' };
+  reset(); let r; for (let i = 0; i < 11; i++) r = await login.POST(req('POST', { password: 'bad' + i }, h));
+  assert.equal(r.status, 429);
+});
+
+test('family can look but not change anything', async () => {
+  reset();
+  const a = await signIn(), f = await signIn('family-pass-1'), mom = await add(a, 'Mom');
+  const view = await (await people.GET(req('GET', null, { cookie: f }))).json();
+  assert.equal(view.role, 'family'); assert.equal(view.people.length, 1); assert.equal(view.places, undefined);
+  for (const [m, x, b] of [['POST', people, { name: 'X' }], ['PUT', people, { id: mom.id }], ['DELETE', people, { id: mom.id }], ['POST', places, { name: 'H', lat: 1, lon: 1, radius: 100 }], ['DELETE', places, { id: 'x' }], ['GET', notify], ['DELETE', notify, { endpoint: 'x' }], ['PUT', login, { family: 'something-else' }]])
+    assert.equal((await x[m](req(m, b, { cookie: f }))).status, 403, m);
+  assert.equal((await people.GET(req('GET', null, { cookie: f.replace('family.', 'admin.') }))).status, 401);
+});
+
+test('first setup, changing passwords, and getting back in', async () => {
+  reset(); mem = null; process.env.SETUP_PASSWORD = 'setup-word-1';
+  assert.equal((await login.POST(req('POST', { password: 'test-pass-phrase' }))).status, 401);
+  const s = await signIn('setup-word-1');
+  assert.deepEqual(await (await people.GET(req('GET', null, { cookie: s }))).json(), { ok: true, role: 'setup' });
+  assert.equal((await people.POST(req('POST', { name: 'X' }, { cookie: s }))).status, 403);
+  const put = (b, cookie) => login.PUT(req('PUT', b, { cookie }));
+  assert.equal((await put({ admin: 'only-one-given' }, s)).status, 400);
+  assert.equal((await put({ admin: 'same-same-same', family: 'same-same-same' }, s)).status, 400);
+  assert.equal((await put({ admin: 'short', family: 'family-words-1' }, s)).status, 400);
+  const r = await put({ admin: 'admin-words-1', family: 'family-words-1' }, s); assert.equal(r.status, 200);
+  const a = r.headers.get('set-cookie').split(';')[0];
+  assert.equal((await add(a, 'Mom')).ok, true);
+  assert.equal((await login.POST(req('POST', { password: 'setup-word-1' }))).status, 401);
+  assert.equal((await put({ admin: 'aaaaaaaaaaaa', family: 'bbbbbbbbbbbb' }, s)).status, 401);
+  const f = await signIn('family-words-1');
+  assert.equal((await put({ family: 'family-words-2' }, a)).status, 403);
+  assert.equal((await put({ family: 'admin-words-1', current: 'admin-words-1' }, a)).status, 400);
+  assert.equal((await put({ family: 'family-words-2', current: 'admin-words-1' }, a)).status, 200);
+  assert.equal((await people.GET(req('GET', null, { cookie: f }))).status, 401);
+  assert.equal((await people.GET(req('GET', null, { cookie: a }))).status, 200);
+  process.env.SETUP_PASSWORD = 'changed-in-vercel';
+  assert.ok(await signIn('changed-in-vercel'));
+  assert.ok(!mem.includes('words-1'));
+});
+
+test('arrive and leave alerts, once each, to real push services only', async () => {
+  reset();
+  const c = await signIn(), k = (await add(c, 'Mom')).key, got = [];
+  setSender(async (s, body) => { got.push(JSON.parse(body).title); if (s.endpoint.endsWith('dead')) throw Object.assign(new Error('gone'), { statusCode: 410 }); });
+  const sub = (endpoint) => ({ subscription: { endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } } });
+  for (const bad of ['https://evil.test/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.test/x']) assert.equal((await notify.POST(req('POST', sub(bad), { cookie: c }))).status, 400);
+  assert.equal((await notify.POST(req('POST', sub('https://fcm.googleapis.com/fcm/send/ok'), { cookie: c }))).status, 200);
+  assert.deepEqual(got.splice(0), ['Family Map']);
+  const at = async (lat, acc = 10) => { const s = JSON.parse(mem); for (const p of Object.values(s.people)) if (p.last) p.last.received = 0; mem = JSON.stringify(s); assert.equal((await send(k, { lat, acc })).status, 200); return got.splice(0); };
+  await at(34.2);
+  assert.equal((await places.POST(req('POST', { name: 'Home', lat: 34.1, lon: -86.3, radius: 150 }, { cookie: c }))).status, 200);
+  assert.deepEqual(await at(34.15), []);
+  assert.deepEqual(await at(34.1), ['Mom got to Home']);
+  assert.deepEqual(await at(34.1005), []);
+  assert.deepEqual(await at(34.1016), []);            // 178 m: not clearly gone
+  assert.deepEqual(await at(34.104, 900), []);        // blurry fix
+  assert.deepEqual(await at(34.11), ['Mom left Home']);
+  const s = JSON.parse(mem); s.push.subs.push({ endpoint: 'https://fcm.googleapis.com/dead', keys: {} }); mem = JSON.stringify(s);
+  assert.equal((await at(34.1)).length, 2);
+  assert.equal(JSON.parse(mem).push.subs.length, 1);
+  const seen = await (await people.GET(req('GET', null, { cookie: c }))).json();
+  assert.ok(!JSON.stringify(seen).includes('privateKey') && seen.places.length === 1);
+});
+
+test('a map saved by the first version still opens', async () => {
+  reset(); mem = JSON.stringify({ v: 1, people: {}, usage: { month: '', writes: 3 } });
+  process.env.FAMILY_PASSWORD_HASH = hashPassword('the-old-family-one');
+  const f = await signIn('the-old-family-one');
+  assert.equal((await (await people.GET(req('GET', null, { cookie: f }))).json()).role, 'family');
+  delete process.env.FAMILY_PASSWORD_HASH;
+});

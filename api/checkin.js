@@ -1,0 +1,32 @@
+import { checkIn, personByKey, usageAt, ApiError, WRITE_HARD_STOP } from '../lib/core.js';
+import { json, keyOf, readBody, wrap } from '../lib/http.js';
+import { sendAll } from '../lib/push.js';
+import { read, update } from '../lib/store.js';
+
+// Everything here works with one person's own key and can only touch that person's own spot.
+export const POST = wrap(async (request) => {
+  const body = await readBody(request);
+  const now = Date.now();
+  let push;
+  const { events = [], ...r } = await update((state) => {
+    const out = checkIn(state, keyOf(request, body), body, now);
+    push = state.push && structuredClone(state.push);
+    return out;
+  }, now);
+  if (events.length) await sendAll(push, new URL(request.url).origin, events.map((e) => ({ title: `${e.who} ${e.did} ${e.place}`, body: 'Tap to open the map.' })));
+  return json({ ok: true, ...r, message: r.saved ? `Sent. ${r.name} is on the family map.` : `Already sent a moment ago, ${r.name}.` });
+});
+export const GET = wrap(async (request) => {
+  const { person } = personByKey(await read(), keyOf(request));
+  return json({ ok: true, name: person.name, last: person.last && { at: person.last.at } });
+});
+export const DELETE = wrap(async (request) => {
+  const key = keyOf(request);
+  await update((state) => {
+    const { person } = personByKey(state, key);
+    if (!person.last) return { saved: false };
+    if (usageAt(state, Date.now()).writes >= WRITE_HARD_STOP + 50) throw new ApiError(503, 'Try again next month.');
+    person.last = null; person.inside = [];
+  });
+  return json({ ok: true, message: 'Your spot is off the map.' });
+});
