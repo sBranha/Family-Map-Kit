@@ -13,7 +13,7 @@ async function api(path, method = 'GET', body) {
   return d;
 }
 function showLogin() {
-  clearInterval(timer); role = null; people = []; places = []; fitted = false;
+  clearInterval(timer); role = null; alertsKept = false; $('famAlerts').hidden = true; people = []; places = []; fitted = false;
   for (const id of ['app', 'setup', 'invite', 'admin']) $(id).hidden = true;
   for (const id of ['list', 'manage', 'placeList', 'plWho']) $(id).replaceChildren();
   for (const m of Object.values(markers)) { m.dot.remove(); m.ring.remove(); } markers = {}; drawPlaces(); drawHouses([]); clearDraft();
@@ -238,7 +238,7 @@ $('pickPhone').hidden = droid || iphone; how(droid ? 'android' : iphone ? 'iphon
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const current = async () => canPush ? (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription() : null;
 async function alertState() {
-  if (!canPush) { $('alerts').disabled = true; $('alertMsg').textContent = iphone ? 'On iPhone, first tap Share, then Add to Home Screen. Open the map from that icon and come back here.' : "This browser can't show alerts. Try Chrome."; return; }
+  if (!canPush) { $('alerts').disabled = true; $('alertMsg').textContent = iphone ? 'On iPhone, this only works from the Home Screen. In Safari, tap Share, then Add to Home Screen. Open the map from that new icon, sign in, and come back here.' : "This browser can't show alerts. Try Chrome."; return; }
   const on = Notification.permission === 'granted' && !!(await current());
   $('alerts').textContent = on ? 'Turn off alerts here' : 'Turn on alerts here'; $('alerts').dataset.on = on ? '1' : '';
   if (on && !$('alertMsg').textContent) $('alertMsg').textContent = 'Alerts are on for this device.';
@@ -275,13 +275,19 @@ function showInvite({ name, key }) {
   $('invite').hidden = false; $('invite').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+let alertsKept = false;
+/** Keeps this device's alerts working after a password change or a new sign-in. */
+async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), quiet: true }); } catch { /* the button still works */ } }
+$('famAlerts').ontoggle = () => { if ($('famAlerts').open) alertState(); };
 const pics = new Map();   // photos already fetched on this visit
 async function load() {
   let d = await api('/api/people');
   if (d.people?.some((p) => p.photoV && !pics.has(p.photoV))) d = await api('/api/people?photos=1');
   for (const p of d.people ?? []) { if (d.photos?.[p.id] && p.photoV) pics.set(p.photoV, d.photos[p.id]); p.photo = pics.get(p.photoV) ?? null; }
   if (d.role === 'setup') { $('login').hidden = true; $('app').hidden = true; $('setup').hidden = false; $('sAdmin').focus(); return; }
-  role = d.role; places = d.places ?? []; $('admin').hidden = role !== 'admin';
+  role = d.role; places = d.places ?? []; $('admin').hidden = role !== 'admin'; $('famAlerts').hidden = role !== 'family';
+  if (role === 'family') $('famAlerts').append($('alertBlock')); else $('places').querySelector('summary').after($('alertBlock'));
+  if (!alertsKept) { alertsKept = true; keepAlerts(); }
   skew = d.now - Date.now();
   people = d.people.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
   if ($('app').hidden) {

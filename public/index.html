@@ -26,8 +26,8 @@
 <p>These are the same steps people see on their invite page, so you can follow along and help. The buttons that connect a phone are only on that person's own page.</p>
 <details class="phone"><summary>Android</summary><div id="stepsAndroid"></div></details><details class="phone"><summary>iPhone</summary><div id="stepsIphone"></div></details><p id="stepsMsg" class="bad" role="alert"></p></details>
 <details id="places"><summary>Places and alerts</summary>
-<p>Get an alert on this device when someone gets to or leaves a place.</p>
-<p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p>
+<div id="alertBlock"><p>Get an alert on this device when someone gets to or leaves a place.</p>
+<p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p></div>
 <div id="placeList"></div>
 <h2 id="addPlace">Add a place</h2><form id="findForm"><label for="addr">Find an address or place</label><input id="addr" type="search" maxlength="150" placeholder="Street, town, state" autocomplete="off"><button>Find it</button><p id="findMsg" role="status"></p><div id="found"></div></form>
 <form id="placeForm"><label for="plName">Name</label><input id="plName" maxlength="30" placeholder="Home" autocomplete="off" required>
@@ -49,13 +49,14 @@
 <label for="newAdm">New admin password</label><input id="newAdm" type="password" autocomplete="new-password" minlength="10">
 <p class="small soft">Fill in one or both. Changing one signs out everybody who was using it. Phones keep checking in.</p>
 <button class="main">Save</button><p id="pwMsg" role="status"></p></form></details></div>
+<details id="famAlerts" hidden><summary>Alerts</summary></details>
 <details id="how"><summary>How this works</summary>
 <div id="pickPhone" class="row"><button type="button" data-phone="android">Android</button><button type="button" data-phone="iphone">iPhone</button></div>
 <div id="howAndroid"><h2>Android</h2><p>The Family Map app checks in by itself when the phone goes somewhere, then goes back to sleep.</p>
 <p><a class="btn" href="/family-map-1.1.3.apk">Get Android app 1.1.3</a></p><p class="small soft">The version is at the bottom of the app. If yours says 1.1.3, you have the newest one.</p><p>First time on this phone? Open your invite link instead. It walks you through it.</p>
 <p>The app also keeps a trail, under "Where I've been." It stays on that phone, so you have to look at the phone to see it.</p></div>
 <div id="howIphone"><h2>iPhone</h2><p>iPhones use a free app called OwnTracks. It checks in by itself after the phone has gone about a third of a mile, and no more than every five minutes.</p>
-<ol><li><a class="btn" href="https://apps.apple.com/us/app/owntracks/id692424691" target="_blank" rel="noopener">Get OwnTracks</a></li><li>Open your own invite link in Safari and follow the steps. One tap there fills in the settings.</li><li>Leave OwnTracks open in the background. Don't swipe it closed.</li></ol><p>iPhones don't keep a trail.</p></div>
+<ol><li><a class="btn" href="https://apps.apple.com/us/app/owntracks/id692424691" target="_blank" rel="noopener">Get OwnTracks</a></li><li>Open your own invite link in Safari and follow the steps. One tap there fills in the settings.</li><li>Leave OwnTracks open in the background. Don't swipe it closed.</li></ol><p>iPhones don't keep a trail.</p><p><b>Want alerts on an iPhone?</b> Open the map in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the map from that new icon and sign in. Then open <b>Alerts</b> and tap <b>Turn on alerts here</b>.</p></div>
 <p>An old time usually means that person hasn't moved, or their phone is off or has no signal. This map keeps only the last spot.</p></details>
 <p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false" hidden>Satellite</button></div></div>
 <script src="/leaflet/leaflet.js"></script><script src="/maplibre/maplibre-gl-csp.js"></script><script src="/maplibre/leaflet-maplibre-gl.js"></script><script src="/qr/qrcode.js"></script><script type="module" src="/app.js"></script></body></html>

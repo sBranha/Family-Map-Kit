@@ -91,7 +91,7 @@ test('family can look but not change anything', async () => {
   const a = await signIn(), f = await signIn('family-pass-1'), mom = await add(a, 'Mom');
   const view = await (await people.GET(req('GET', null, { cookie: f }))).json();
   assert.equal(view.role, 'family'); assert.equal(view.people.length, 1); assert.equal(view.places, undefined);
-  for (const [m, x, b] of [['POST', people, { name: 'X' }], ['PUT', people, { id: mom.id }], ['DELETE', people, { id: mom.id }], ['POST', places, { name: 'H', lat: 1, lon: 1, radius: 100 }], ['DELETE', places, { id: 'x' }], ['PUT', places, { mapKey: 'A'.repeat(30) }], ['GET', notify], ['DELETE', notify, { endpoint: 'x' }], ['PUT', login, { family: 'something-else' }]])
+  for (const [m, x, b] of [['POST', people, { name: 'X' }], ['PUT', people, { id: mom.id }], ['DELETE', people, { id: mom.id }], ['POST', places, { name: 'H', lat: 1, lon: 1, radius: 100 }], ['DELETE', places, { id: 'x' }], ['PUT', places, { mapKey: 'A'.repeat(30) }], ['PATCH', people, { id: mom.id, photo: '' }], ['PUT', login, { family: 'something-else' }]])
     assert.equal((await x[m](req(m, b, { cookie: f }))).status, 403, m);
   assert.equal((await people.GET(req('GET', null, { cookie: f.replace('family.', 'admin.') }))).status, 401);
 });
@@ -241,4 +241,20 @@ test('OwnTracks on iPhones: own key, late spots in order, and nothing noisy', as
   await go(loc(30, 34.45)); assert.equal(last().lat, 34.4);                        // too soon after the last one
   await go(loc(30, 34.45, { t: 'u' })); assert.equal(last().lat, 34.45);           // sent by hand
   await go(loc(3 * 86400, 35)); await go(loc(-7200, 35)); assert.equal(last().lat, 34.45);
+});
+
+test('family can turn on alerts, but not touch places, and a new family password stops theirs', async () => {
+  reset(); const c = await signIn(), f = await signIn('family-pass-1'), k = (await add(c, 'Mom')).key, got = [];
+  setSender(async (s, body) => { got.push([s.endpoint.slice(-1), JSON.parse(body).title]); });
+  const sub = (e, more) => ({ subscription: { endpoint: 'https://web.push.apple.com/' + e, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }, ...more });
+  assert.equal((await notify.POST(req('POST', sub('x')))).status, 401);
+  assert.equal((await notify.GET(req('GET', null, { cookie: f }))).status, 200);
+  assert.equal((await notify.POST(req('POST', sub('a'), { cookie: c }))).status, 200); assert.equal((await notify.POST(req('POST', sub('f'), { cookie: f }))).status, 200);
+  const w = etag; assert.equal((await notify.POST(req('POST', sub('f', { quiet: true }), { cookie: f }))).status, 200); assert.equal(etag, w); assert.equal(got.splice(0).length, 2);
+  assert.equal((await places.POST(req('POST', { name: 'X', lat: 34, lon: -86, radius: 150 }, { cookie: f }))).status, 403);
+  await send(k, { lat: 34.3 }); await places.POST(req('POST', { name: 'Home', lat: 34.1, lon: -86.3, radius: 150 }, { cookie: c }));
+  const s = JSON.parse(mem); for (const p of Object.values(s.people)) p.last.received = 0; mem = JSON.stringify(s);
+  await send(k, { lat: 34.1 }); assert.deepEqual(got.splice(0).sort(), [['a', 'Mom got to Home'], ['f', 'Mom got to Home']]);
+  assert.equal((await login.PUT(req('PUT', { current: 'test-pass-phrase', family: 'a-new-family-one' }, { cookie: c }))).status, 200);
+  assert.deepEqual(JSON.parse(mem).push.subs.map((x) => x.role), ['admin']);
 });

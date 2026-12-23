@@ -30,7 +30,8 @@ export const PUT = wrap(async (request) => {
   try {
     await adminChange(request, (state, role) => {
       if (role === 'admin' && !checkPassword(body.current, state.auth.admin)) { wrong = true; throw new ApiError(403, "That isn't your current admin password."); }
-      setPasswords(state, body, process.env, role);
+      const before = state.auth.family; setPasswords(state, body, process.env, role);
+      if (state.push && before && state.auth.family !== before) state.push.subs = state.push.subs.filter((x) => x.role !== 'family');   // the old password stops alerts too
       value = makeSession('admin', state, process.env, Date.now());
     }, ['admin', 'setup']);
   } catch (e) { if (wrong) guard.miss(); throw e; }
