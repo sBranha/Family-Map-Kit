@@ -21,11 +21,11 @@ export const POST = wrap(async (request) => {
     if (!(seen > now - DAY) || seen > now + 10 * 60000) return { saved: false };   // too old to matter, or a broken clock
     if (last && seen <= last.at) return { saved: false };
     // Phones send a "still here" note now and then. Only keep it if it says something new.
-    if (last && !byHand && seen - last.at < 60 * 60000 && meters(last.lat, last.lon, b.lat, b.lon) < 100) return { saved: false };
-    const out = checkIn(state, key, { lat: b.lat, lon: b.lon, acc: b.acc, battery: b.batt, at: seen, via: 'owntracks', auto: !byHand }, now, seen);
+    if (last && !byHand && seen - last.at < 60 * 60000 && (b.bs === undefined || (b.bs === 2 || b.bs === 3) === (last.charging === true)) && meters(last.lat, last.lon, b.lat, b.lon) < 100) return { saved: false };
+    const out = checkIn(state, key, { lat: b.lat, lon: b.lon, acc: b.acc, battery: b.batt, charging: b.bs === 2 || b.bs === 3, at: seen, via: 'owntracks', auto: !byHand }, now, seen);
     push = state.push && structuredClone(state.push);
     return out;
   }, now);
-  if (events.length) await sendAll(push, new URL(request.url).origin, events.map((e) => ({ title: `${e.who} ${e.did} ${e.place}`, body: 'Tap to open the map.' })));
+  if (events.length) await sendAll(push, new URL(request.url).origin, events);
   return NOTHING();
 });

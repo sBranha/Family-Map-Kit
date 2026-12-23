@@ -1,7 +1,8 @@
 import { adjust, crop } from '/crop.js';
+import { DAY, paint } from '/mapstyle.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, draftDot = null, layers;
+let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, draftDot = null, layers, shares = [], near = {}, sosDot = null;
 
 async function api(path, method = 'GET', body) {
   let r;
@@ -15,7 +16,7 @@ async function api(path, method = 'GET', body) {
 function showLogin() {
   clearInterval(timer); role = null; alertsKept = false; $('famAlerts').hidden = true; people = []; places = []; fitted = false;
   for (const id of ['app', 'setup', 'invite', 'admin']) $(id).hidden = true;
-  for (const id of ['list', 'manage', 'placeList', 'plWho']) $(id).replaceChildren();
+  shares = []; near = {}; sosDot?.remove(); sosDot = null; for (const id of ['list', 'manage', 'placeList', 'plWho', 'sos', 'helpAsk', 'helpMsg', 'shareOut', 'shareList']) $(id).replaceChildren();
   for (const m of Object.values(markers)) { m.dot.remove(); m.ring.remove(); } markers = {}; drawPlaces(); drawHouses([]); clearDraft();
   $('login').hidden = false; $('pw').focus();
 }
@@ -30,8 +31,33 @@ const clock = (t) => {
   const d = new Date(t), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${time}`;
 };
-const battery = (p) => { const b = p.last?.battery; if (b == null) return []; const i = el('i', { className: b <= 20 ? 'low' : '' }); i.style.setProperty('--b', `${b}%`); return [el('span', { className: 'batt', title: `Phone battery at last check-in` }, i, `${b}%`)]; };
+const BOLT = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M6 1 1 9h3.2L3.5 15 9 6.8H5.6z"/></svg>';
+const battery = (p, full) => {
+  const b = p.last?.battery, on = p.last?.charging; if (b == null) return [];
+  const i = el('i', { className: on ? 'plug' : b <= 20 ? 'low' : '' }); i.style.setProperty('--b', `${b}%`); if (on) i.innerHTML = BOLT;
+  return [el('span', { className: 'batt', title: `${on ? 'Charging, ' : 'Phone battery, '}${b}% at last word from the phone` }, i, on ? full ? `Charging, ${b}%` : 'Charging' : `${b}%`)];
+};
 const initial = (n) => [...n][0].toUpperCase();
+
+/** Where they are and anything worth knowing, in a few words. */
+function about(p) {
+  const out = [], add = (t, c = 'where') => out.push(el('span', { className: c, textContent: t }));
+  if (p.warn) add(`Tornado warning here until ${clock(p.warn)}`, 'alarm');
+  if (p.off) add(`${{ paused: 'Check-ins paused', location: 'Location is turned off', permission: 'Location not allowed' }[p.off.why]} since ${clock(p.off.at)}`, 'alarm');
+  else if (p.quiet) add('Nothing for over a day. The phone may be off.', 'alarm');
+  if (!p.last) return out;
+  const n = near[p.id]?.spot === `${p.last.lat},${p.last.lon}` ? near[p.id] : null;
+  if (p.place) add(`At ${p.place.name} since ${clock(p.place.since)}`);
+  else if (n?.road) add(`Near ${n.road}`);
+  if (n?.home && p.homeward) add(`About ${Math.max(1, Math.round(n.home.min - (Date.now() + skew - p.last.at) / 60000))} min from ${n.home.name}`);
+  return out;
+}
+let asking = false;
+/** Roads and drive times come a moment after the map, so nobody waits on them. */
+async function lookNear() {
+  if (asking || !people.some((p) => p.last && !p.place && !(near[p.id]?.spot === `${p.last.lat},${p.last.lon}` && near[p.id].road && (!p.homeward || near[p.id].home)))) return;
+  asking = true; try { near = { ...near, ...(await api('/api/find')).near }; draw(); } catch { /* the rest still shows */ } asking = false;
+}
 
 /** Their picture if there is one, otherwise their first letter. */
 function face(p, tag, more = '') {
@@ -42,6 +68,7 @@ function face(p, tag, more = '') {
 function draw() {
   $('list').replaceChildren(...people.map((p) => {
     const info = el('span', {}, el('span', { className: 'name' }, p.name, ...battery(p)));
+    info.append(...about(p));
     if (p.last) {
       info.append(el('span', { className: 'when', textContent: `${clock(p.last.at)} (${ago(p.last.at)})` }));
       const bits = [];
@@ -72,7 +99,7 @@ function draw() {
     if (m.photo !== p.photo) { m.photo = p.photo; m.box.replaceChildren(face(p, 'div', 'pin')); }
     m.dot.setLatLng(at); m.ring.setLatLng(at).setRadius(Math.min(p.last.acc ?? 0, 3000));
     const go = el('a', { textContent: 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/search/?api=1&query=${p.last.lat},${p.last.lon}` });
-    m.top ??= el('div'); m.top.replaceChildren(el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go);
+    m.top ??= el('div'); m.top.replaceChildren(el('b', {}, p.name, ...battery(p, true)), el('br'), ...about(p), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go);
     m.say ??= sayBox(p.id); m.say.hidden = p.id === me;   // nobody needs to message themselves
     if (fresh) m.dot.bindPopup(el('div', { className: 'card' }, m.top, m.say), { minWidth: 230, maxWidth: 250 });   // the once-a-minute refresh only touches the top, so typing isn't lost
     if (fresh) m.dot.on('click', () => goTo(p.id));   // after bindPopup, so its own open/close runs first
@@ -241,7 +268,7 @@ const current = async () => canPush ? (await navigator.serviceWorker.getRegistra
 async function alertState() {
   if (!canPush) { $('alerts').disabled = true; $('alertMsg').textContent = iphone ? 'On iPhone, this only works from the Home Screen. In Safari, tap Share, then Add to Home Screen. Open the map from that new icon, sign in, and come back here.' : "This browser can't show alerts. Try Chrome."; return; }
   const on = Notification.permission === 'granted' && !!(await current());
-  $('alerts').textContent = on ? 'Turn off alerts here' : 'Turn on alerts here'; $('alerts').dataset.on = on ? '1' : '';
+  $('alerts').textContent = on ? 'Turn off alerts here' : 'Turn on alerts here'; $('alerts').dataset.on = on ? '1' : ''; $('nightRow').hidden = !on;
   if (on && !$('alertMsg').textContent) $('alertMsg').textContent = 'Alerts are on for this device.';
 }
 $('alerts').onclick = async () => {
@@ -254,7 +281,7 @@ $('alerts').onclick = async () => {
       const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
       await navigator.serviceWorker.register('/sw.js'); const reg = await navigator.serviceWorker.ready;
       const s = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-      await api('/api/notify', 'POST', { subscription: s.toJSON(), me });
+      await api('/api/notify', 'POST', { subscription: s.toJSON(), me, tz, hours });
       msg.textContent = 'Alerts are on. You should see a test alert now.';
     }
   } catch (e) { msg.textContent = e.name === 'AbortError' ? "Your browser couldn't turn on alerts. Try again in a minute." : e.message; }
@@ -316,9 +343,73 @@ function drawNote() {
   $('nMe').replaceChildren(`Messages from this device say they're from ${n}. `, el('button', { type: 'button', className: 'plain', textContent: 'Not you?', onclick: () => askMe($('nMe')) }));
 }
 
+// ---- help ----
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Where this phone is right now, if it says so within a few seconds. A call for help doesn't wait longer than that. */
+const here = () => Promise.race([nap(8000), new Promise((r) => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => r({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }), () => r(null), { enableHighAccuracy: true, timeout: 7500, maximumAge: 30000 }) : r(null))]);
+$('help').onclick = () => {
+  const box = $('helpAsk'); $('helpMsg').textContent = '';
+  const confirm = () => {
+    const yes = el('button', { type: 'button', className: 'main', textContent: 'Yes, tell everybody' }), no = el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.replaceChildren() });
+    yes.onclick = async () => {
+      yes.disabled = no.disabled = true; $('helpMsg').textContent = 'Finding you…'; const spot = await here(); $('helpMsg').textContent = 'Sending…';
+      try { const mine = await current().catch(() => null), r = await api('/api/help', 'POST', { id: me, ...spot, skip: mine?.endpoint }); box.replaceChildren(); await load(); $('helpMsg').textContent = r.sent ? `Sent to ${r.sent} ${r.sent === 1 ? 'device' : 'devices'}.` : r.repeat ? 'Already sent a moment ago.' : "It's on the map, but nobody else has alerts turned on. Call someone."; }
+      catch (e) { $('helpMsg').textContent = `${e.message} Call someone instead.`; yes.disabled = no.disabled = false; }
+    };
+    box.replaceChildren(el('p', {}, el('b', { textContent: "Send everybody an alert with where you are?" })), el('div', { className: 'row' }, yes, no), el('p', { className: 'small' }, 'This only tells your family. In an emergency, ', el('a', { href: 'tel:911', textContent: 'call 911' }), '.'));
+  };
+  if (nameOf(me)) confirm(); else askMe(box, confirm);
+};
+function drawHelp() {
+  const calling = people.filter((p) => p.help); $('helpBox').hidden = !people.length;
+  $('sos').replaceChildren(...calling.map((p) => {
+    const msg = el('p'), h = p.help, ok = el('button', { type: 'button', textContent: p.id === me ? "I'm OK now" : `${p.name} is OK` });
+    twice(ok, 'Tap again to end it', msg, async () => { await api('/api/help', 'POST', { id: p.id, clear: true, skip: (await current().catch(() => null))?.endpoint }); await load(); });
+    const acts = [ok]; if (h.lat != null) acts.unshift(el('button', { type: 'button', textContent: 'Show me', onclick: () => seeHelp(p) }), el('a', { className: 'btn', target: '_blank', rel: 'noopener noreferrer', textContent: 'Google Maps', href: `https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}` }));
+    return el('div', { className: 'sos' }, el('h2', { textContent: `${p.name} needs help` }), el('p', { textContent: `Asked at ${clock(h.at)} (${ago(h.at)}).${h.lat == null ? ' No location. Call them.' : h.fresh ? '' : ' This is their last spot from before that.'}` }), el('div', { className: 'row' }, ...acts), msg);
+  }));
+  const on = calling.find((p) => p.help.lat != null);
+  if (!on) { sosDot?.remove(); sosDot = null; } else { sosDot ??= L.marker([0, 0], { icon: L.divIcon({ className: '', html: el('div', { className: 'beacon' }), iconSize: [70, 70], iconAnchor: [35, 35] }), interactive: false, keyboard: false, zIndexOffset: -500 }).addTo(map); sosDot.setLatLng([on.help.lat, on.help.lon]); }
+}
+function seeHelp(p) { map.closePopup(); map.setView([p.help.lat, p.help.lon], 17, { animate: false }); }
+/** Opens whoever an alert was about. */
+function see(id) { const p = people.find((x) => x.id === id); if (!p) return; if (p.help?.lat != null) seeHelp(p); else goTo(id); }
+navigator.serviceWorker?.addEventListener('message', async (e) => { if (e.data && 'see' in e.data) { await tryLoad(); see(e.data.see); } });
+function seeLink() { const id = /^#see=([0-9a-f]{8})$/.exec(location.hash)?.[1]; if (id) { history.replaceState(null, '', '/'); see(id); } }
+addEventListener('hashchange', seeLink);
+
+// ---- one-hour links ----
+$('shareGo').onclick = () => {
+  const make = async () => {
+    $('shareGo').disabled = true; $('shareMsg').textContent = '';
+    try {
+      const { token, until } = await api('/api/share', 'POST', { id: me }), url = `${location.origin}/spot#${token}`, copy = el('button', { type: 'button', textContent: 'Copy link' }), acts = el('div', { className: 'row' }, copy);
+      copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied'; } catch { copy.textContent = 'Press and hold the link'; } };
+      if (navigator.share) acts.prepend(el('button', { type: 'button', className: 'main', textContent: 'Send it', onclick: () => navigator.share({ text: `Here's where I am until ${clock(until)}:`, url }).catch(() => {}) }));
+      $('shareOut').replaceChildren(el('p', { className: 'link', textContent: url }), acts); await load();
+    } catch (e) { $('shareMsg').textContent = e.message; } $('shareGo').disabled = false;
+  };
+  if (nameOf(me)) make(); else askMe($('shareAsk'), make);
+};
+function drawShares() {
+  $('shareBox').hidden = !people.length;
+  $('shareList').replaceChildren(...shares.map((s) => el('div', { className: 'manage' }, el('span', { textContent: `${nameOf(s.id)}, until ${clock(s.until)}` }), el('button', { type: 'button', textContent: 'Stop', onclick: async () => { try { await api('/api/share', 'DELETE', { sid: s.sid }); $('shareOut').replaceChildren(); await load(); } catch (e) { $('shareMsg').textContent = e.message; } } }))));
+}
+
+// ---- overnight ----
+const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })();
+let hours = { from: 22, to: 7 }; try { const h = JSON.parse(localStorage.getItem('night')); if (h === false || Number.isInteger(h?.from) && Number.isInteger(h?.to)) hours = h; } catch { /* the usual hours */ }
+for (const id of ['nightFrom', 'nightTo']) $(id).append(...Array.from({ length: 24 }, (_, h) => el('option', { value: h, textContent: `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` })));
+const drawNight = () => { $('nightOn').checked = hours !== false; $('nightHours').hidden = hours === false; if (hours) { $('nightFrom').value = hours.from; $('nightTo').value = hours.to; } }; drawNight();
+$('nightOn').onchange = $('nightFrom').onchange = $('nightTo').onchange = async () => {
+  hours = $('nightOn').checked ? { from: Number($('nightFrom').value || 22), to: Number($('nightTo').value || 7) } : false;
+  try { localStorage.setItem('night', JSON.stringify(hours)); } catch { /* lasts for this visit */ }
+  drawNight(); await keepAlerts();
+};
+
 let alertsKept = false;
 /** Keeps this device's alerts working after a password change or a new sign-in. */
-async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), me, quiet: true }); } catch { /* the button still works */ } }
+async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), me, tz, hours, quiet: true }); } catch { /* the button still works */ } }
 $('famAlerts').ontoggle = () => { if ($('famAlerts').open) alertState(); };
 const pics = new Map();   // photos already fetched on this visit
 async function load() {
@@ -346,8 +437,15 @@ async function load() {
     useKey(d.mapKey).catch((e) => { $('status').textContent = role === 'admin' ? e.message : 'Showing the backup map.'; });
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
-  draw(); drawNote(); drawHouses(d.houses ?? []); frame(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
+  shares = d.shares ?? []; draw(); drawHelp(); drawShares(); drawTimer(d.watch); drawNote(); drawHouses(d.houses ?? []); frame(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
+  seeLink(); lookNear();
   if (!/^(Google|Couldn't reach Google|Showing)/.test($('status').textContent)) $('status').textContent = `Updated ${clock(Date.now())}`;
+}
+/** Only the admin sees whether the timer is running. */
+function drawTimer(w) {
+  if (!w) return; const on = w.at && Date.now() + skew - w.at < 2 * 36e5; $('timerHow').hidden = Boolean(on);
+  $('timerMsg').textContent = on ? 'Running. It looks for tornado warnings where anyone is, and for phones that have gone quiet.' : w.at ? `Stopped. It last ran ${clock(w.at)}.` : 'Not running yet.';
+  $('timerCmd').textContent = `curl -fsS -m 60 -o /dev/null -X POST -H 'x-watch: ${w.key}' ${location.origin}/api/watch`;
 }
 /** A crisp drawn map. Phones too old for it get the plain picture version. */
 function streets() {
@@ -355,7 +453,7 @@ function streets() {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) throw 0;
     maplibregl.setWorkerUrl('/maplibre/maplibre-gl-csp-worker.js');
-    return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+    return L.maplibreGL({ style: DAY, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   } catch { return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }); }
 }
 // ---- Google Maps, once the admin has added a key ----
@@ -402,7 +500,7 @@ function show(layer) {
     logo.onAdd = () => el('div', { className: `gmaps${layer.google.type === 'roadmap' ? ' plain' : ''}`, textContent: 'Google Maps' });
     logo.addTo(map); credits();
   }
-  buildings();
+  buildings(); drawTint();
 }
 async function useKey(key) {
   if (key === mapKey) return;
@@ -417,6 +515,12 @@ function flip(on) {
   $('sat').textContent = on ? 'Street map' : 'Satellite'; $('sat').setAttribute('aria-pressed', on);
   try { localStorage.setItem('sat', on ? '1' : '0'); } catch { /* fine */ }
 }
+// Dark at night the way the phone is, unless you've picked one yourself.
+const dim = matchMedia('(prefers-color-scheme: dark)'); let tint = null; try { tint = localStorage.getItem('tint'); } catch { /* follows the phone */ }
+const isDark = () => tint ? tint === 'dark' : dim.matches;
+function drawTint() { const on = isDark() && !showing?.google; $('map').classList.toggle('night', on); $('map').classList.toggle('pictures', !showing?.getMaplibreMap); if (!showing?.google && (on || showing?.night)) paint(showing, on); $('tint').hidden = Boolean(showing?.google); $('tint').textContent = isDark() ? 'Light map' : 'Dark map'; }
+dim.addEventListener?.('change', drawTint);
+$('tint').onclick = () => { const next = isDark() ? 'light' : 'dark'; tint = next === (dim.matches ? 'dark' : 'light') ? null : next; try { if (tint) localStorage.setItem('tint', tint); else localStorage.removeItem('tint'); } catch { /* fine */ } drawTint(); };
 $('siteName').textContent = `${location.origin}/*`;
 $('keyForm').onsubmit = async (e) => {
   e.preventDefault(); const b = e.submitter, key = $('mapKey').value.trim(); if (b) b.disabled = true; $('keyMsg').textContent = 'Checking with Google…';

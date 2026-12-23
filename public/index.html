@@ -16,9 +16,13 @@
 <button class="main">Save and open the map</button><p id="setupMsg" class="bad" role="alert"></p></form>
 <div id="app" hidden><section id="side">
 <div class="top"><h1>Family Map</h1><button id="refresh">Refresh</button></div>
-<p id="status" class="small soft" role="status"></p><ul id="list"></ul>
+<p id="status" class="small soft" role="status"></p><div id="sos" role="alert"></div><ul id="list"></ul>
+<div id="helpBox" hidden><button id="help" type="button">I need help</button><div id="helpAsk"></div><p id="helpMsg" role="status"></p></div>
 <details id="note" hidden><summary>Message everybody</summary><div id="noteAll"></div>
 <p id="nMe" class="small soft" hidden></p><p class="small soft">To message one person, tap their name. Messages show up as alerts and aren't saved.</p></details>
+<details id="shareBox" hidden><summary>Share my spot for an hour</summary>
+<p>Makes a link for someone outside the family. It shows only you, on a small map, and stops working after an hour.</p>
+<button id="shareGo" type="button">Make a link</button><div id="shareAsk"></div><div id="shareOut"></div><p id="shareMsg" class="bad" role="alert"></p><div id="shareList"></div></details>
 <div id="invite" class="box" hidden></div>
 <div id="admin" hidden>
 <details id="people"><summary>Add or remove people</summary>
@@ -29,7 +33,11 @@
 <details class="phone"><summary>Android</summary><div id="stepsAndroid"></div></details><details class="phone"><summary>iPhone</summary><div id="stepsIphone"></div></details><p id="stepsMsg" class="bad" role="alert"></p></details>
 <details id="places"><summary>Places and alerts</summary>
 <div id="alertBlock"><p>Get an alert on this device when someone gets to or leaves a place.</p>
-<p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p></div>
+<p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p>
+<div id="nightRow" hidden><label class="check"><input id="nightOn" type="checkbox"> No sound overnight on this device</label>
+<div class="row" id="nightHours">From <select id="nightFrom" aria-label="Quiet from"></select> to <select id="nightTo" aria-label="Quiet until"></select></div>
+<p class="small soft">Calls for help and tornado warnings still ring.</p></div>
+<p class="small soft">You also get an alert when someone's phone is almost dead, check-ins get turned off, a phone goes quiet for a day, someone needs help, or there's a tornado warning where someone is.</p></div>
 <div id="placeList"></div>
 <h2 id="addPlace">Add a place</h2><form id="findForm"><label for="addr">Find an address or place</label><input id="addr" type="search" maxlength="150" placeholder="Street, town, state" autocomplete="off"><button>Find it</button><p id="findMsg" role="status"></p><div id="found"></div></form>
 <form id="placeForm"><label for="plName">Name</label><input id="plName" maxlength="30" placeholder="Home" autocomplete="off" required>
@@ -45,6 +53,8 @@
 <li>Make an API key. Limit it to <b>Map Tiles API</b> and to this website: <span id="siteName"></span></li>
 <li>Paste the key here.</li></ol>
 <form id="keyForm"><label for="mapKey">Google Maps key</label><input id="mapKey" type="text" autocomplete="off" spellcheck="false"><button class="main">Save</button><p id="keyMsg" role="status"></p></form></details>
+<details id="timer"><summary>Storm and quiet-phone checks</summary><p id="timerMsg"></p>
+<div id="timerHow"><p>Tornado warnings and "nothing for a day" alerts need a timer that calls this map every couple of minutes. Any web host with cron jobs can do it. Give it this command:</p><p id="timerCmd" class="link"></p></div></details>
 <details><summary>Change passwords</summary><form id="pwForm">
 <label for="cur">Current admin password</label><input id="cur" type="password" autocomplete="current-password" required>
 <label for="newFam">New family password</label><input id="newFam" type="password" autocomplete="off" minlength="10">
@@ -59,6 +69,7 @@
 <p>The app also keeps a trail, under "Where I've been." It stays on that phone, so you have to look at the phone to see it.</p></div>
 <div id="howIphone"><h2>iPhone</h2><p>iPhones use a free app called OwnTracks. It checks in by itself after the phone has gone about a third of a mile, and no more than every five minutes.</p>
 <ol><li><a class="btn" href="https://apps.apple.com/us/app/owntracks/id692424691" target="_blank" rel="noopener">Get OwnTracks</a></li><li>Open your own invite link in Safari and follow the steps. One tap there fills in the settings.</li><li>Leave OwnTracks open in the background. Don't swipe it closed.</li></ol><p>iPhones don't keep a trail.</p><p><b>Want alerts on an iPhone?</b> Open the map in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the map from that new icon and sign in. Then open <b>Alerts</b> and tap <b>Turn on alerts here</b>.</p></div>
-<p>An old time usually means that person hasn't moved, or their phone is off or has no signal. This map keeps only the last spot.</p></details>
-<p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false" hidden>Satellite</button></div></div>
+<p>An old time usually means that person hasn't moved, or their phone is off or has no signal. This map keeps only the last spot.</p>
+<p>"About 12 minutes from Home" is a guess from the last check-in. It doesn't know about traffic.</p></details>
+<p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false" hidden>Satellite</button><button id="tint" type="button">Dark map</button></div></div>
 <script src="/leaflet/leaflet.js"></script><script src="/maplibre/maplibre-gl-csp.js"></script><script src="/maplibre/leaflet-maplibre-gl.js"></script><script src="/qr/qrcode.js"></script><script type="module" src="/app.js"></script></body></html>

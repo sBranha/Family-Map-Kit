@@ -22,6 +22,8 @@ A private map of where your family was last. Each family runs its own copy, on i
 - The site keeps only each person's last spot. The Android app also keeps a trail on the phone itself ("Where I've been"). It is never sent anywhere, and can be turned off or erased there.
 - Family sign-ins can only look. The admin adds people, places and alerts.
 - Lost the admin password? Change `SETUP_PASSWORD` in your Vercel project settings, redeploy, and sign in with the new one.
+- Tornado warnings and "nothing for a day" alerts need a timer that calls your map every couple of minutes. The admin panel shows the exact command under **Storm and quiet-phone checks**. Tornado warnings cover the United States, come from the National Weather Service, and go by the last spot on the map, so don't count on them as your only warning.
+- To name the nearest road and guess the drive home, the map looks up the bare spot (never a name) with OpenStreetMap services, only while someone has the map open.
 - Google streets and satellite are optional and need your own Google Maps key and billing account. The steps are on the map under **Google Maps and satellite**.
 - Vercel's free plan allows 2,000 saves a month. The map slows down before it gets there.
 

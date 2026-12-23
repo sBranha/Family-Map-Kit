@@ -1,4 +1,4 @@
-import { checkIn, personByKey, setPhoto, usageAt, ApiError, WRITE_HARD_STOP } from '../lib/core.js';
+import { checkIn, personByKey, phoneStatus, setPhoto, usageAt, ApiError, WRITE_HARD_STOP } from '../lib/core.js';
 import { json, keyOf, readBody, wrap } from '../lib/http.js';
 import { sendAll } from '../lib/push.js';
 import { read, update } from '../lib/store.js';
@@ -13,7 +13,7 @@ export const POST = wrap(async (request) => {
     push = state.push && structuredClone(state.push);
     return out;
   }, now);
-  if (events.length) await sendAll(push, new URL(request.url).origin, events.map((e) => ({ title: `${e.who} ${e.did} ${e.place}`, body: 'Tap to open the map.' })));
+  if (events.length) await sendAll(push, new URL(request.url).origin, events);
   return json({ ok: true, ...r, message: r.saved ? `Sent. ${r.name} is on the family map.` : `Already sent a moment ago, ${r.name}.` });
 });
 export const GET = wrap(async (request) => {
@@ -36,7 +36,18 @@ export const DELETE = wrap(async (request) => {
     const { person } = personByKey(state, key);
     if (!person.last) return { saved: false };
     if (usageAt(state, Date.now()).writes >= WRITE_HARD_STOP + 50) throw new ApiError(503, 'Try again next month.');
-    person.last = null; person.inside = [];
+    person.last = null; person.inside = []; delete person.since; delete person.homeward;
   });
   return json({ ok: true, message: 'Your spot is off the map.' });
+});
+/** The Android app says when check-ins are paused, location is off, or the battery is low. No location is sent here. */
+export const PATCH = wrap(async (request) => {
+  const body = await readBody(request), now = Date.now(); let push;
+  const { events = [] } = await update((state) => {
+    const out = phoneStatus(state, keyOf(request, body), body, now);
+    if (usageAt(state, now).writes >= WRITE_HARD_STOP) return { saved: false };
+    push = state.push && structuredClone(state.push); return out;
+  }, now);
+  if (events.length) await sendAll(push, new URL(request.url).origin, events);
+  return json({ ok: true });
 });

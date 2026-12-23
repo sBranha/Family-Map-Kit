@@ -17,7 +17,7 @@ export const POST = wrap(async (request) => {
   const others = (state.push?.subs ?? []).filter((s) => s.endpoint !== b.skip);   // not back to the phone it came from
   const theirs = others.filter((s) => s.who === b.to), subs = theirs.length ? theirs : others;   // just their own devices, once those are known
   if (!subs.length) throw new ApiError(409, 'Nobody else has alerts turned on yet, so it had nowhere to go.');
-  const sent = await sendAll({ ...state.push, subs }, new URL(request.url).origin, [{ title: from, body: `Hey ${to}, ${text}` }]);
+  const sent = await sendAll({ ...state.push, subs }, new URL(request.url).origin, [{ title: from, body: `Hey ${to}, ${text}`, who: b.from }]);
   if (!sent) throw new ApiError(502, "It didn't go through. Try again in a minute.");
   return json({ ok: true, sent, only: theirs.length > 0 });
 });
