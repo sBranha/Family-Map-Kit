@@ -72,15 +72,44 @@ function draw() {
     if (m.photo !== p.photo) { m.photo = p.photo; m.box.replaceChildren(face(p, 'div', 'pin')); }
     m.dot.setLatLng(at); m.ring.setLatLng(at).setRadius(Math.min(p.last.acc ?? 0, 3000));
     const go = el('a', { textContent: 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/search/?api=1&query=${p.last.lat},${p.last.lon}` });
-    m.dot.bindPopup(el('div', {}, el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go));
+    const card = el('div', {}, el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go);
+    if (fresh) m.dot.bindPopup(card); else m.dot.setPopupContent(card);   // stays open through the once-a-minute refresh
     if (fresh) m.dot.on('click', () => goTo(p.id));   // after bindPopup, so its own open/close runs first
   }
   for (const id of Object.keys(markers)) if (!live.has(id)) { markers[id].dot.remove(); markers[id].ring.remove(); delete markers[id]; }
+  spread();
 }
+/** People in the same spot sit side by side instead of on top of each other. */
+function spread() {
+  if (!map) return;
+  const z = map.getZoom(), [near, wide, tall] = z < 9 ? [26, 62, 46] : z < 14 ? [40, 72, 62] : [54, 80, 78];
+  const all = Object.entries(markers).map(([id, m]) => ({ id, m, at: map.project(m.dot.getLatLng(), z) })).sort((a, b) => a.id < b.id ? -1 : 1), groups = [];
+  for (const p of all) {
+    const g = groups.find((g) => g.some((q) => Math.abs(q.at.x - p.at.x) < near && Math.abs(q.at.y - p.at.y) < near));
+    if (g) g.push(p); else groups.push([p]);
+  }
+  for (const g of groups) {
+    const cx = g.reduce((s, p) => s + p.at.x, 0) / g.length, cy = g.reduce((s, p) => s + p.at.y, 0) / g.length, cols = Math.min(4, g.length);
+    g.forEach((p, i) => {
+      const row = Math.floor(i / 4), inRow = Math.min(4, g.length - row * 4);
+      const dx = g.length < 2 ? 0 : Math.round(cx + (i % 4 - (inRow - 1) / 2) * wide - p.at.x), dy = g.length < 2 ? 0 : Math.round(cy + row * tall - p.at.y);
+      p.m.box.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : '';
+      const t = p.m.dot.getTooltip(); t.options.offset = L.point(dx, 20 + dy); t.update();
+      const c = p.m.dot.getPopup(); if (c) { c.options.offset = L.point(dx, 7 + dy - (z >= 14 ? 14 : 0)); if (c.isOpen()) c.update(); }
+      p.m.shift = L.point(dx, dy);
+    });
+  }
+}
+let front = null;
+/** Whoever you picked comes to the front, with a ring around their picture. */
+function toFront(id) { front = id; for (const [k, m] of Object.entries(markers)) { m.dot.setZIndexOffset(k === id ? 10000 : 0); m.box.classList.toggle('front', k === id); const t = m.dot.getTooltip().getElement(); if (t) t.style.zIndex = k === id ? 1 : ''; } }
 /** Tapping someone, on the map or in the list, goes right to them. */
-function goTo(id) { const m = markers[id]; if (!m) return; m.dot.closePopup(); map.setView(m.dot.getLatLng(), Math.max(map.getZoom(), 17), { animate: false }); m.dot.openPopup(); }
+function goTo(id) { const m = markers[id]; if (!m) return; map.closePopup();
+  const z = Math.max(map.getZoom(), 17); map.setView(m.dot.getLatLng(), z, { animate: false }); spread();
+  map.setView(map.unproject(map.project(m.dot.getLatLng(), z).add(m.shift), z), z, { animate: false });   // centered on their picture
+  toFront(id); m.dot.openPopup(); }
 /** Small dots from far away, bigger up close. */
-function sizeDots() { const z = map.getZoom(), c = map.getContainer().classList; c.toggle('far', z < 9); c.toggle('mid', z >= 9 && z < 14); }
+function sizeDots() { const z = map.getZoom(), c = map.getContainer().classList; c.toggle('far', z < 9); c.toggle('mid', z >= 9 && z < 14); spread(); }
 /** Opens close in: on the family if anyone has checked in, otherwise on the houses, otherwise where you last looked. */
 function frame(houses) {
   if (fitted) return;
