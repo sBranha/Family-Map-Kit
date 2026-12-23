@@ -1,4 +1,4 @@
-import { addPerson, houses, newKey, publicPeople, removePerson, setPhoto } from '../lib/core.js';
+import { addPerson, houses, newKey, photosOf, publicPeople, removePerson, setPhoto } from '../lib/core.js';
 import { adminChange, hasCookie, json, readBody, requireRole, wrap } from '../lib/http.js';
 import { read } from '../lib/store.js';
 
@@ -7,6 +7,7 @@ export const GET = wrap(async (request) => {
   const state = await read(), role = requireRole(request, state, 'admin', 'family', 'setup');
   if (role === 'setup') return json({ ok: true, role });
   const out = { ok: true, role, now: Date.now(), people: publicPeople(state), mapKey: state.mapKey ?? null, houses: houses(state) };
+  if (new URL(request.url).searchParams.has('photos')) out.photos = photosOf(state);
   if (role === 'admin') out.places = Object.entries(state.places).map(([id, p]) => ({ id, ...p }));
   return json(out);
 });

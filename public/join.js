@@ -18,7 +18,6 @@ $('now').onclick = () => {
   navigator.geolocation.getCurrentPosition(async (p) => { try { done((await call('POST', { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, via: 'web' })).message); } catch (e) { done(e.message); } },
     (e) => done(e.code === 1 ? "Location is turned off for this browser. Allow it in your phone's settings, then try again." : "Couldn't get your location. Try again outside or near a window."), { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
 };
-$('clear').onclick = async () => { try { $('sent').textContent = (await call('DELETE')).message; } catch (e) { $('sent').textContent = e.message; } };
 $('open').href = `familymap://join?site=${encodeURIComponent(location.origin)}&key=${encodeURIComponent(key)}`;
 (async () => {
   if (!key) { $('msg').textContent = 'This link is missing its key. Ask for your invite link again.'; return; }

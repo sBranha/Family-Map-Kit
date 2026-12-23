@@ -29,8 +29,6 @@ const clock = (t) => {
   const d = new Date(t), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${time}`;
 };
-// A computer only guesses where it is from its internet connection, so directions from it start in the wrong town.
-const PHONE = matchMedia('(pointer: coarse)').matches;
 const battery = (p) => { const b = p.last?.battery; if (b == null) return []; const i = el('i', { className: b <= 20 ? 'low' : '' }); i.style.setProperty('--b', `${b}%`); return [el('span', { className: 'batt', title: `Phone battery at last check-in` }, i, `${b}%`)]; };
 const initial = (n) => [...n][0].toUpperCase();
 
@@ -81,7 +79,7 @@ function draw() {
     }
     if (m.photo !== p.photo) { m.photo = p.photo; m.box.replaceChildren(face(p, 'div', 'pin')); }
     m.dot.setLatLng(at); m.ring.setLatLng(at).setRadius(Math.min(p.last.acc ?? 0, 3000));
-    const go = el('a', { textContent: PHONE ? 'Get directions' : 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/${PHONE ? 'dir/?api=1&destination' : 'search/?api=1&query'}=${p.last.lat},${p.last.lon}` });
+    const go = el('a', { textContent: 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/search/?api=1&query=${p.last.lat},${p.last.lon}` });
     m.dot.bindPopup(el('div', {}, el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go));
     if (fresh) m.dot.on('click', () => goTo(p.id));   // after bindPopup, so its own open/close runs first
   }
@@ -238,8 +236,11 @@ function showInvite({ name, key }) {
   $('invite').hidden = false; $('invite').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+const pics = new Map();   // photos already fetched on this visit
 async function load() {
-  const d = await api('/api/people');
+  let d = await api('/api/people');
+  if (d.people?.some((p) => p.photoV && !pics.has(p.photoV))) d = await api('/api/people?photos=1');
+  for (const p of d.people ?? []) { if (d.photos?.[p.id] && p.photoV) pics.set(p.photoV, d.photos[p.id]); p.photo = pics.get(p.photoV) ?? null; }
   if (d.role === 'setup') { $('login').hidden = true; $('app').hidden = true; $('setup').hidden = false; $('sAdmin').focus(); return; }
   role = d.role; places = d.places ?? []; $('admin').hidden = role !== 'admin';
   skew = d.now - Date.now();

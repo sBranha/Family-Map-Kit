@@ -176,7 +176,8 @@ test('photos: admin only, small JPEGs only, and they can come off', async () => 
   assert.equal(await put(pic, fam), 403); assert.equal(await put(pic, ''), 401);
   for (const bad of ['data:image/svg+xml;base64,/9j/AA', 'https://x.test/a.jpg', pic + 'A'.repeat(5000), 7, 'data:image/jpeg;base64,/9j/AA"onerror=']) assert.equal(await put(bad), 400);
   assert.equal(await put(pic), 200);
-  assert.equal((await (await people.GET(req('GET', null, { cookie: fam }))).json()).people[0].photo, pic);
+  const seen = await (await people.GET(req('GET', null, { cookie: fam }))).json(); assert.ok(seen.people[0].photoV && !JSON.stringify(seen).includes('9j'));
+  assert.equal((await (await people.GET(new Request('https://x.test/api?photos=1', { headers: { cookie: fam } }))).json()).photos[a.id], pic);
   assert.equal((await send(a.key)).status, 200); assert.ok(mem.includes(pic));
   assert.equal(await put(''), 200); assert.ok(!mem.includes('9j'));
 });
@@ -191,4 +192,25 @@ test('address search: admin only, both sources, and a plain answer when nothing 
     assert.equal((await go('no such place', c)).status, 404);
     globalThis.fetch = async () => { throw new Error('down'); }; assert.equal((await go('12 oak rd', c)).status, 502);
   } finally { globalThis.fetch = real; }
+});
+
+test('storage on your own web host: carries over, locks, refuses stale saves and strangers', async (t) => {
+  const { spawn, spawnSync } = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), crypto = await import('node:crypto');
+  if (spawnSync('php', ['-v']).status !== 0 || !fs.existsSync('../storage/store.php')) return t.skip('needs PHP');
+  const { hostBackend } = await import('../lib/store.js');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-')), web = path.join(home, 'site.com/family-map'), key = crypto.randomBytes(32).toString('base64url'), url = 'http://127.0.0.1:8177/family-map/store.php';
+  fs.mkdirSync(web, { recursive: true }); fs.writeFileSync(path.join(web, 'store.php'), fs.readFileSync('../storage/store.php', 'utf8').replace('PUT-KEY-HASH-HERE', crypto.createHash('sha256').update(key).digest('hex')));
+  const php = spawn('php', ['-S', '127.0.0.1:8177', '-t', path.join(home, 'site.com')], { stdio: 'ignore', env: { ...process.env, PHP_CLI_SERVER_WORKERS: '4' } });
+  try {
+    for (let i = 0; i < 40; i++) { try { await fetch(url); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+    assert.equal((await fetch(url)).status, 404); assert.equal((await fetch(url, { headers: { 'x-store-key': 'x'.repeat(43) } })).status, 404);
+    const b = hostBackend(url, key, { read: async () => ({ state: { hello: 'from blob' } }) });
+    const a = await b.read(); assert.deepEqual(a, { state: { hello: 'from blob' }, etag: 'none' });
+    assert.equal(await b.write({ n: 1, who: 'Steven' }, 'none'), true); assert.equal(await b.write({ n: 9 }, 'none'), false);
+    const c = await b.read(); assert.equal(c.state.n, 1);
+    const race = await Promise.all([2, 3, 4, 5].map((n) => b.write({ n }, c.etag))); assert.equal(race.filter(Boolean).length, 1);
+    const file = fs.readFileSync(path.join(home, 'family-map-data/state.bin')); assert.ok(!file.includes('Steven'));
+    assert.ok(fs.readdirSync(path.join(home, 'family-map-data')).some((x) => x.startsWith('backup-')));
+    await assert.rejects(hostBackend(url, 'y'.repeat(43)).read());
+  } finally { php.kill(); fs.rmSync(home, { recursive: true, force: true }); }
 });
