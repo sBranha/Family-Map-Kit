@@ -168,3 +168,27 @@ test('houses show for everyone, plain alert places do not', async () => {
   const v = await (await people.GET(req('GET', null, { cookie: f }))).json();
   assert.deepEqual(v.houses.map((h) => h.name), ['Home']); assert.equal(v.places, undefined);
 });
+
+test('photos: admin only, small JPEGs only, and they can come off', async () => {
+  reset();
+  const c = await signIn(), fam = await signIn('family-pass-1'), a = await add(c, 'Mom'), pic = 'data:image/jpeg;base64,/9j/' + 'A'.repeat(20000);
+  const put = async (photo, cookie = c) => (await people.PATCH(req('PATCH', { id: a.id, photo }, { cookie }))).status;
+  assert.equal(await put(pic, fam), 403); assert.equal(await put(pic, ''), 401);
+  for (const bad of ['data:image/svg+xml;base64,/9j/AA', 'https://x.test/a.jpg', pic + 'A'.repeat(5000), 7, 'data:image/jpeg;base64,/9j/AA"onerror=']) assert.equal(await put(bad), 400);
+  assert.equal(await put(pic), 200);
+  assert.equal((await (await people.GET(req('GET', null, { cookie: fam }))).json()).people[0].photo, pic);
+  assert.equal((await send(a.key)).status, 200); assert.ok(mem.includes(pic));
+  assert.equal(await put(''), 200); assert.ok(!mem.includes('9j'));
+});
+
+test('address search: admin only, both sources, and a plain answer when nothing is found', async () => {
+  reset(); const find = await import('../api/find.js'), real = globalThis.fetch;
+  const c = await signIn(), fam = await signIn('family-pass-1'), go = (q, cookie) => find.POST(req('POST', { q }, { cookie }));
+  try {
+    globalThis.fetch = async (u) => Response.json(String(u).includes('census') ? { result: { addressMatches: [{ matchedAddress: '12 OAK RD, HORTON, AL, 35980', coordinates: { x: -86.3, y: 34.2 } }] } } : []);
+    assert.equal((await go('12 oak rd horton al', fam)).status, 403); assert.equal((await go('12 oak', '')).status, 401);
+    assert.deepEqual((await (await go('12 oak rd horton al', c)).json()).found, [{ label: '12 Oak Rd, Horton, AL 35980', lat: 34.2, lon: -86.3 }]);
+    assert.equal((await go('no such place', c)).status, 404);
+    globalThis.fetch = async () => { throw new Error('down'); }; assert.equal((await go('12 oak rd', c)).status, 502);
+  } finally { globalThis.fetch = real; }
+});

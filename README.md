@@ -19,7 +19,7 @@ A private map of where your family was last. Each family runs its own copy, on i
 
 ## Good to know
 
-- Only each person's last spot is kept. There is no history.
+- The site keeps only each person's last spot. The Android app also keeps a trail on the phone itself ("Where I've been"). It is never sent anywhere, and can be turned off or erased there.
 - Family sign-ins can only look. The admin adds people, places and alerts.
 - Lost the admin password? Change `SETUP_PASSWORD` in your Vercel project settings, redeploy, and sign in with the new one.
 - Google streets and satellite are optional and need your own Google Maps key and billing account. The steps are on the map under **Google Maps and satellite**.

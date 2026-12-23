@@ -1,4 +1,4 @@
-import { addPerson, houses, newKey, publicPeople, removePerson } from '../lib/core.js';
+import { addPerson, houses, newKey, publicPeople, removePerson, setPhoto } from '../lib/core.js';
 import { adminChange, hasCookie, json, readBody, requireRole, wrap } from '../lib/http.js';
 import { read } from '../lib/store.js';
 
@@ -17,6 +17,11 @@ export const POST = wrap(async (request) => {
 export const PUT = wrap(async (request) => {
   const { id } = await readBody(request);
   return json({ ok: true, ...(await adminChange(request, (s) => newKey(s, String(id)))) });
+});
+export const PATCH = wrap(async (request) => {
+  const { id, photo } = await readBody(request, 26000);
+  await adminChange(request, (s) => { setPhoto(s, String(id), photo); });
+  return json({ ok: true });
 });
 export const DELETE = wrap(async (request) => {
   const { id } = await readBody(request);

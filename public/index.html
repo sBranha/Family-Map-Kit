@@ -26,10 +26,11 @@
 <p>Get an alert on this device when someone gets to or leaves a place.</p>
 <p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p>
 <div id="placeList"></div>
-<form id="placeForm"><h2>Add a place</h2><label for="plName">Name</label><input id="plName" maxlength="30" placeholder="Home" autocomplete="off" required>
+<h2 id="addPlace">Add a place</h2><form id="findForm"><label for="addr">Find an address or place</label><input id="addr" type="search" maxlength="150" placeholder="Street, town, state" autocomplete="off"><button>Find it</button><p id="findMsg" role="status"></p><div id="found"></div></form>
+<form id="placeForm"><label for="plName">Name</label><input id="plName" maxlength="30" placeholder="Home" autocomplete="off" required>
 <label for="plSize">Size</label><select id="plSize"><option value="150">House or store (500 ft)</option><option value="250">Church or school (800 ft)</option><option value="800">Neighborhood (half a mile)</option><option value="2500">Small town (a mile and a half)</option></select>
 <label class="check"><input id="plHouse" type="checkbox" checked> Draw a house here on everybody's map</label>
-<p id="plSpot">Tap the spot on the map.</p><div id="plWho" class="row"></div>
+<p id="plSpot">Find an address above, or tap the spot on the map.</p><div id="plWho" class="row"></div>
 <button class="main">Save place</button><p id="plMsg" class="bad" role="alert"></p></form></details>
 <details id="satSetup"><summary>Google Maps and satellite</summary>
 <p>This turns on Google's streets and satellite photos. It needs your own Google Maps key. Google asks for a card, but you can cap daily use so it stays inside the free amount.</p>
@@ -48,6 +49,6 @@
 <details><summary>How this works</summary>
 <p>Android phones with the app check in when they move. iPhones check in when their Shortcut runs.</p>
 <p>So an old time usually means that person hasn't moved, or their phone is off or has no signal.</p>
-<p>Only the last spot is kept. There is no trail of where anyone has been.</p></details>
+<p>This map keeps only the last spot. On Android, each phone also keeps its own trail, under "Where I've been" in the app. It stays on that phone, so you have to look at the phone to see it. iPhones don't keep one.</p><p><a href="/family-map.apk">Get the newest Android app</a></p></details>
 <p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false" hidden>Satellite</button></div></div>
 <script src="/leaflet/leaflet.js"></script><script src="/maplibre/maplibre-gl-csp.js"></script><script src="/maplibre/leaflet-maplibre-gl.js"></script><script src="/qr/qrcode.js"></script><script type="module" src="/app.js"></script></body></html>

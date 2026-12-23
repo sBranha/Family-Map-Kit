@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, layers;
+let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, draftDot = null, layers;
 
 async function api(path, method = 'GET', body) {
   let r;
@@ -29,21 +29,38 @@ const clock = (t) => {
   const d = new Date(t), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${time}`;
 };
+// A computer only guesses where it is from its internet connection, so directions from it start in the wrong town.
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const battery = (p) => { const b = p.last?.battery; if (b == null) return []; const i = el('i', { className: b <= 20 ? 'low' : '' }); i.style.setProperty('--b', `${b}%`); return [el('span', { className: 'batt', title: `Phone battery at last check-in` }, i, `${b}%`)]; };
 const initial = (n) => [...n][0].toUpperCase();
 
+/** Their picture if there is one, otherwise their first letter. */
+function face(p, tag, more = '') {
+  const d = el(tag, { className: `dot ${more}` }); d.style.background = p.color;
+  if (p.photo) { d.classList.add('photo'); d.style.borderColor = p.color; d.append(el('img', { src: p.photo, alt: '' })); } else d.textContent = initial(p.name);
+  return d;
+}
+/** Shrinks a picture to a small square before it leaves this device. */
+async function shrink(file) {
+  let img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new Error("That picture couldn't be opened. Try a JPG or a screenshot of it."); }
+  const n = 160, side = Math.min(img.width, img.height), c = el('canvas', { width: n, height: n }), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+  g.drawImage(img, (img.width - side) / 2, (img.height - side) * .4, side, side, 0, 0, n, n);
+  for (const q of [.85, .7, .5, .3]) { const u = c.toDataURL('image/jpeg', q); if (u.length < 23000) return u; }
+  throw new Error("That picture didn't work. Try another one.");
+}
 function draw() {
   $('list').replaceChildren(...people.map((p) => {
-    const info = el('span', {}, el('span', { className: 'name', textContent: p.name }));
+    const info = el('span', {}, el('span', { className: 'name' }, p.name, ...battery(p)));
     if (p.last) {
       info.append(el('span', { className: 'when', textContent: `${clock(p.last.at)} (${ago(p.last.at)})` }));
       const bits = [];
-      if (p.last.battery != null) bits.push(`Battery ${p.last.battery}%`);
-      if (p.last.acc) bits.push(`within ${Math.round(p.last.acc * 3.281).toLocaleString()} ft`);
+      if (p.last.acc) bits.push(`Within ${Math.round(p.last.acc * 3.281).toLocaleString()} ft`);
       if (bits.length) info.append(el('span', { className: 'more', textContent: bits.join(', ') }));
     } else info.append(el('span', { className: 'more', textContent: 'No check-in yet' }));
-    const dot = el('span', { className: 'dot', textContent: initial(p.name) }); dot.style.background = p.color;
+    const dot = face(p, 'span');
     const b = el('button', { className: 'person', type: 'button', disabled: !p.last }, dot, info);
-    b.onclick = () => { map.setView([p.last.lat, p.last.lon], 16); markers[p.id].dot.openPopup(); };
+    b.onclick = () => goTo(p.id);
     return el('li', {}, b);
   }));
   if (!people.length) { $('list').append(el('li', { className: 'soft', textContent: role === 'admin' ? 'Nobody is on the map yet. Add yourself first, then your family.' : 'Nobody is on the map yet.' })); if (role === 'admin') $('people').open = true; }
@@ -53,20 +70,27 @@ function draw() {
     if (!p.last) continue;
     live.add(p.id);
     const at = [p.last.lat, p.last.lon];
-    let m = markers[p.id];
+    let m = markers[p.id]; const fresh = !m;
     if (!m) {
       m = markers[p.id] = { ring: L.circle(at, { weight: 1, color: p.color, fillOpacity: .1, interactive: false }).addTo(map), dot: L.marker(at, { title: p.name }).addTo(map) };
-      const face = el('div', { className: 'dot pin', textContent: initial(p.name) }); face.style.background = p.color;
-      m.dot.setIcon(L.divIcon({ className: '', html: face, iconSize: [44, 44], iconAnchor: [22, 22] }));
+      m.box = el('div', { className: 'face' });
+      m.dot.setIcon(L.divIcon({ className: '', html: m.box, iconSize: [44, 44], iconAnchor: [22, 22] }));
       const tag = el('span', { textContent: p.name });
-      m.dot.bindTooltip(tag, { permanent: true, direction: 'bottom', offset: [0, 20], className: 'tag' });
+      m.dot.bindTooltip(tag, { permanent: true, interactive: true, direction: 'bottom', offset: [0, 20], className: 'tag' });
+      m.dot.getTooltip().on('click', () => goTo(p.id));   // the name works just like the dot
     }
+    if (m.photo !== p.photo) { m.photo = p.photo; m.box.replaceChildren(face(p, 'div', 'pin')); }
     m.dot.setLatLng(at); m.ring.setLatLng(at).setRadius(Math.min(p.last.acc ?? 0, 3000));
-    const go = el('a', { textContent: 'Get directions', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/dir/?api=1&destination=${p.last.lat},${p.last.lon}` });
-    m.dot.bindPopup(el('div', {}, el('b', { textContent: p.name }), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go));
+    const go = el('a', { textContent: PHONE ? 'Get directions' : 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/${PHONE ? 'dir/?api=1&destination' : 'search/?api=1&query'}=${p.last.lat},${p.last.lon}` });
+    m.dot.bindPopup(el('div', {}, el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go));
+    if (fresh) m.dot.on('click', () => goTo(p.id));   // after bindPopup, so its own open/close runs first
   }
   for (const id of Object.keys(markers)) if (!live.has(id)) { markers[id].dot.remove(); markers[id].ring.remove(); delete markers[id]; }
 }
+/** Tapping someone, on the map or in the list, goes right to them. */
+function goTo(id) { const m = markers[id]; if (!m) return; m.dot.closePopup(); map.setView(m.dot.getLatLng(), Math.max(map.getZoom(), 17), { animate: false }); m.dot.openPopup(); }
+/** Small dots from far away, bigger up close. */
+function sizeDots() { const z = map.getZoom(), c = map.getContainer().classList; c.toggle('far', z < 9); c.toggle('mid', z >= 9 && z < 14); }
 /** Opens close in: on the family if anyone has checked in, otherwise on the houses, otherwise where you last looked. */
 function frame(houses) {
   if (fitted) return;
@@ -94,7 +118,11 @@ function drawManage() {
     const link = el('button', { type: 'button', textContent: 'New invite link' }), del = el('button', { type: 'button', textContent: 'Remove' });
     twice(link, 'Old one stops. Tap again', $('addMsg'), async () => showInvite(await api('/api/people', 'PUT', { id: p.id })));
     twice(del, 'Tap again to remove', $('addMsg'), async () => { await api('/api/people', 'DELETE', { id: p.id }); $('invite').hidden = true; await load(); });
-    return line(p.name, link, del);
+    const pic = el('input', { type: 'file', accept: 'image/*', hidden: true }), photo = el('button', { type: 'button', textContent: p.photo ? 'Change photo' : 'Add photo' });
+    const save = async (get) => { photo.disabled = true; $('addMsg').textContent = ''; try { await api('/api/people', 'PATCH', { id: p.id, photo: await get() }); await load(); } catch (e) { $('addMsg').textContent = e.message; } photo.disabled = false; };
+    photo.onclick = () => pic.click(); pic.onchange = () => pic.files[0] && save(() => shrink(pic.files[0]));
+    const off = p.photo ? [el('button', { type: 'button', textContent: 'Take photo off', onclick: () => save(async () => '') })] : [];
+    return line(p.name, photo, pic, ...off, link, del);
   }));
 }
 
@@ -145,12 +173,23 @@ function drawPlaces() {
   }));
 }
 function pick(lat, lon) {
-  draft?.remove(); draft = L.circle([lat, lon], { radius: Number($('plSize').value), color: '#8f3324', weight: 3 }).addTo(map);
+  draft?.remove(); draftDot?.remove(); draftDot = L.circleMarker([lat, lon], { radius: 5, color: '#fff', weight: 2, fillColor: '#8f3324', fillOpacity: 1, interactive: false }).addTo(map);
+  draft = L.circle([lat, lon], { radius: Number($('plSize').value), color: '#8f3324', weight: 3, interactive: false }).addTo(map);
   $('plSpot').textContent = 'Spot picked. Tap somewhere else to move it.'; $('plSpot').className = 'picked';
 }
-function clearDraft() { draft?.remove(); draft = null; $('plSpot').textContent = 'Tap the spot on the map.'; $('plSpot').className = ''; }
+function clearDraft() { draft?.remove(); draftDot?.remove(); draft = null; $('found').replaceChildren(); $('findMsg').textContent = ''; $('plSpot').textContent = 'Find an address above, or tap the spot on the map.'; $('plSpot').className = ''; }
 $('plSize').onchange = () => draft?.setRadius(Number($('plSize').value));
 $('places').ontoggle = () => { drawPlaces(); if (!$('places').open) clearDraft(); else alertState(); };
+$('findForm').onsubmit = async (e) => {
+  e.preventDefault(); const b = e.submitter; if (b) b.disabled = true; $('findMsg').textContent = 'Looking…'; $('found').replaceChildren();
+  const use = (m) => { map.setView([m.lat, m.lon], 17, { animate: false }); pick(m.lat, m.lon); $('found').replaceChildren(); $('findMsg').textContent = `${m.label}. If the circle isn't right on it, tap the exact spot on the map.`; };
+  try {
+    const { found } = await api('/api/find', 'POST', { q: $('addr').value });
+    if (found.length === 1) use(found[0]);
+    else { $('findMsg').textContent = 'Which one?'; $('found').replaceChildren(...found.map((m) => el('button', { type: 'button', textContent: m.label, onclick: () => use(m) }))); }
+  } catch (x) { $('findMsg').textContent = x.message; }
+  if (b) b.disabled = false;
+};
 $('placeForm').onsubmit = async (e) => {
   e.preventDefault(); const b = e.submitter; $('plMsg').textContent = '';
   if (!draft) { $('plMsg').textContent = 'Tap the spot on the map first.'; return; }
@@ -208,9 +247,10 @@ async function load() {
   if ($('app').hidden) {
     $('login').hidden = true; $('setup').hidden = true; $('app').hidden = false;
     if (!map) {
-      map = L.map('map', { maxZoom: 20 }).setView(...startView());
+      map = L.map('map', { maxZoom: 20, minZoom: 3, worldCopyJump: true }).setView(...startView());
       layers = { map: streets() };
       map.on('moveend', () => { const c = map.getCenter(); try { localStorage.setItem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); } catch { /* fine */ } clearTimeout(credits.t); credits.t = setTimeout(credits, 600); buildings(); });
+      map.on('zoomend', sizeDots); sizeDots();
       show(layers.map);
       map.on('click', (e) => { if (role === 'admin' && $('places').open) pick(e.latlng.lat, e.latlng.lng); });
     }

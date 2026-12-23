@@ -35,3 +35,11 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 .house{display:grid;place-items:center;width:34px;height:34px}.house svg{width:34px;height:34px;filter:drop-shadow(0 1px 2px #0008)}
 .housetag{background:none;border:0;box-shadow:none;color:#22302b;font:700 14px/1.1 "Segoe UI",Roboto,Arial,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.housetag:before{display:none}
 .qr{background:#fff;padding:14px;border-radius:8px;width:100%;max-width:260px;margin:.75rem 0}.qr svg{display:block;width:100%;height:auto}
+.face{width:44px;height:44px;display:grid;place-items:center}.face .dot{transition:width .15s,height .15s}
+.mid .face .dot{width:30px;height:30px;font-size:.85rem;border-width:2px}.mid .tag{font-size:13px;margin-top:-1px;padding:2px 6px}
+.far .face .dot{width:16px;height:16px;font-size:0;border-width:2px}.far .tag{font-size:12px;margin-top:-8px;padding:1px 5px}.far .housetag,.far .house,.mid .housetag,.mid .house{display:none}
+.batt{display:inline-flex;align-items:center;gap:4px;margin-left:.6rem;font-weight:600;font-size:.88em;white-space:nowrap}
+.batt i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;padding:1px;position:relative}.batt i:before{content:"";display:block;height:100%;width:var(--b);background:#3f9a4b;border-radius:1px}.batt i.low:before{background:#d23b2a}.batt i:after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:4px;background:currentColor;border-radius:0 1px 1px 0}
+.photo{overflow:hidden;padding:0}.photo img{width:100%!important;height:100%!important;object-fit:cover;display:block}
+.face .photo{width:48px;height:48px;margin:-4px -2px 0}.mid .face .photo{width:38px;height:38px;margin:0}.far .face .photo{width:28px;height:28px}
+#addPlace{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm{border-top:0;margin-top:0;padding-top:0}#findForm button{margin-top:.5rem}#found button{display:block;width:100%;text-align:left;font-weight:400}
