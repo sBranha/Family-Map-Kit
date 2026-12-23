@@ -98,6 +98,28 @@ function drawManage() {
   }));
 }
 
+// ---- every building nearby, from the free FEMA "USA Structures" map ----
+const BUILDINGS = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query';
+const cells = new Map(); let shapes = null;
+function buildings() {
+  if (!shapes) {
+    map.createPane('buildings').style.zIndex = 250;
+    shapes = L.geoJSON(null, { pane: 'buildings', renderer: L.canvas({ pane: 'buildings', padding: .3 }), interactive: false, style: { color: '#8a6b50', weight: 1, fillColor: '#d9bfa3', fillOpacity: 1 }, attribution: 'Buildings: <a href="https://gis-fema.hub.arcgis.com/pages/usa-structures">FEMA</a>' });
+  }
+  const on = map.getZoom() >= 15 && !showing?.google;
+  if (on !== map.hasLayer(shapes)) on ? shapes.addTo(map) : shapes.remove();
+  if (!on) return;
+  const n = 2 ** 15, b = map.getBounds(), X = (lon) => Math.floor((lon + 180) / 360 * n), Y = (lat) => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n);
+  const lon = (x) => x / n * 360 - 180, lat = (y) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  const want = [];
+  for (let x = X(b.getWest()); x <= X(b.getEast()); x++) for (let y = Y(b.getNorth()); y <= Y(b.getSouth()); y++) if (!cells.has(`${x},${y}`)) want.push([x, y]);
+  for (const [x, y] of want.slice(0, 12)) {
+    const id = `${x},${y}`; cells.set(id, 1);
+    const q = new URLSearchParams({ where: '1=1', geometry: [lon(x), lat(y + 1), lon(x + 1), lat(y)].map((c) => c.toFixed(6)).join(), geometryType: 'esriGeometryEnvelope', inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'BUILD_ID', geometryPrecision: 6, f: 'geojson' });
+    fetch(`${BUILDINGS}?${q}`).then((r) => r.json()).then((d) => { if (!Array.isArray(d.features)) throw 0; shapes.addData(d); }).catch(() => setTimeout(() => cells.delete(id), 30000));
+  }
+}
+
 // ---- houses, for everybody ----
 const HOUSE = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 2 16h4v14h22V16h4z" fill="#8f3324" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M14 30v-8h6v8z" fill="#fff"/></svg>';
 function drawHouses(list) {
@@ -183,9 +205,9 @@ async function load() {
   if ($('app').hidden) {
     $('login').hidden = true; $('setup').hidden = true; $('app').hidden = false;
     if (!map) {
-      map = L.map('map', { maxZoom: 21 }).setView(...startView());
+      map = L.map('map', { maxZoom: 20 }).setView(...startView());
       layers = { map: streets() };
-      map.on('moveend', () => { const c = map.getCenter(); try { localStorage.setItem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); } catch { /* fine */ } clearTimeout(credits.t); credits.t = setTimeout(credits, 600); });
+      map.on('moveend', () => { const c = map.getCenter(); try { localStorage.setItem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); } catch { /* fine */ } clearTimeout(credits.t); credits.t = setTimeout(credits, 600); buildings(); });
       show(layers.map);
       map.on('click', (e) => { if (role === 'admin' && $('places').open) pick(e.latlng.lat, e.latlng.lng); });
     }
@@ -249,6 +271,7 @@ function show(layer) {
     logo.onAdd = () => el('div', { className: `gmaps${layer.google.type === 'roadmap' ? ' plain' : ''}`, textContent: 'Google Maps' });
     logo.addTo(map); credits();
   }
+  buildings();
 }
 async function useKey(key) {
   if (key === mapKey) return;

@@ -25,4 +25,4 @@ A private map of where your family was last. Each family runs its own copy, on i
 - Google streets and satellite are optional and need your own Google Maps key and billing account. The steps are on the map under **Google Maps and satellite**.
 - Vercel's free plan allows 2,000 saves a month. The map slows down before it gets there.
 
-Map data © OpenStreetMap contributors. Uses [Leaflet](https://leafletjs.com).
+Map data © OpenStreetMap contributors. Building shapes (United States) from FEMA USA Structures. Uses [Leaflet](https://leafletjs.com).
