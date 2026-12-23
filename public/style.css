@@ -31,3 +31,4 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 .page{max-width:36rem;margin:0 auto;padding:1.25rem}.page ol{padding-left:1.3rem}.page li{margin:.6rem 0}
 @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:46dvh 1fr}#mapWrap{order:-1}#side{border-right:0;border-top:1px solid var(--line)}}
 .page>h2,.page section>h2{margin-top:1.6rem}
+.gmaps{font:500 15px/1 Roboto,"Segoe UI",Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;margin:0 0 8px 12px!important;pointer-events:none}.gmaps.plain{color:#5e5e5e;text-shadow:0 0 3px #fff,0 0 3px #fff}

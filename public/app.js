@@ -165,17 +165,18 @@ async function load() {
   if ($('app').hidden) {
     $('login').hidden = true; $('setup').hidden = true; $('app').hidden = false;
     if (!map) {
-      map = L.map('map', { maxZoom: 20 }).setView([34.2, -86.3], 9);
+      map = L.map('map', { maxZoom: 21 }).setView([34.2, -86.3], 9);
       layers = { map: streets() };
-      layers.map.addTo(map);
+      map.on('moveend', () => { clearTimeout(credits.t); credits.t = setTimeout(credits, 600); });
+      show(layers.map);
       map.on('click', (e) => { if (role === 'admin' && $('places').open) pick(e.latlng.lat, e.latlng.lng); });
     }
-    let sat = false; try { sat = localStorage.getItem('sat') === '1'; } catch { /* fine */ }
-    useKey(d.mapKey); if (sat && layers.sat) flip(true);
+    try { sat = localStorage.getItem('sat') === '1'; } catch { /* fine */ }
+    useKey(d.mapKey).catch((e) => { $('status').textContent = role === 'admin' ? e.message : 'Showing the backup map.'; });
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
   draw(); if (role === 'admin') { drawManage(); drawPlaces(); }
-  $('status').textContent = `Updated ${clock(Date.now())}`;
+  if (!/^(Google|Couldn't reach Google|Showing)/.test($('status').textContent)) $('status').textContent = `Updated ${clock(Date.now())}`;
 }
 /** A crisp drawn map. Phones too old for it get the plain picture version. */
 function streets() {
@@ -186,30 +187,71 @@ function streets() {
     return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   } catch { return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }); }
 }
-const photoUrl = (key) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(key)}`;
-let mapKey = null;
-function useKey(key) {
+// ---- Google Maps, once the admin has added a key ----
+const G = 'https://tile.googleapis.com';
+let mapKey = null, sat = false, logo = null, showing = null, credit = '';
+async function googleSession(key, type) {
+  const slot = `gs-${type}-${key.slice(-8)}`;
+  try { const s = JSON.parse(localStorage.getItem(slot)); if (s && s.expiry * 1000 > Date.now() + 36e5) return s.session; } catch { /* make a new one */ }
+  let r; try {
+    r = await fetch(`${G}/v1/createSession?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      mapType: type, language: 'en-US', region: 'US', scale: 'scaleFactor2x', highDpi: true, ...(type === 'satellite' && { layerTypes: ['layerRoadmap'], overlay: false }) }) });
+  } catch { throw new Error("Couldn't reach Google. Check your internet and try again."); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.session) throw new Error(`Google said no: ${d.error?.message ?? r.status}`);
+  try { localStorage.setItem(slot, JSON.stringify({ session: d.session, expiry: Number(d.expiry) })); } catch { /* fine */ }
+  return d.session;
+}
+async function googleLayer(key, type) {
+  const session = await googleSession(key, type);
+  const l = L.tileLayer(`${G}/v1/2dtiles/{z}/{x}/{y}?session=${encodeURIComponent(session)}&key=${encodeURIComponent(key)}`, { maxZoom: 21, maxNativeZoom: 21 });
+  let misses = 0;
+  l.google = { session, key, type };
+  l.on('tileload', () => { misses = 0; });
+  l.on('tileerror', () => { if (++misses === 12) { localStorage.removeItem(`gs-${type}-${key.slice(-8)}`); useKey(null); $('status').textContent = "Google's map isn't available right now, so this is the backup map."; } });
+  return l;
+}
+/** Google's rules: its name on the map and the current photo credits. */
+async function credits() {
+  const g = showing?.google; if (!g) return;
+  const b = map.getBounds(), q = new URLSearchParams({ session: g.session, key: g.key, zoom: Math.round(map.getZoom()), north: Math.min(b.getNorth(), 85), south: Math.max(b.getSouth(), -85), east: Math.min(b.getEast(), 180), west: Math.max(b.getWest(), -180) });
+  const d = await fetch(`${G}/tile/v1/viewport?${q}`).then((r) => r.json()).catch(() => ({}));
+  if (showing?.google !== g || !d.copyright) return;
+  if (credit) map.attributionControl.removeAttribution(credit);
+  credit = Object.assign(document.createElement('i'), { textContent: d.copyright }).innerHTML; map.attributionControl.addAttribution(credit);
+}
+function show(layer) {
+  if (showing === layer) return;
+  showing?.remove(); showing = layer; layer.addTo(map); layer.bringToBack?.();
+  if (credit) { map.attributionControl.removeAttribution(credit); credit = ''; }
+  logo?.remove(); logo = null;
+  map.attributionControl.setPrefix(layer.google ? false : '<a href="https://leafletjs.com">Leaflet</a>');
+  if (layer.google) {
+    logo = L.control({ position: 'bottomleft' });
+    logo.onAdd = () => el('div', { className: `gmaps${layer.google.type === 'roadmap' ? ' plain' : ''}`, textContent: 'Google Maps' });
+    logo.addTo(map); credits();
+  }
+}
+async function useKey(key) {
   if (key === mapKey) return;
-  if (layers.sat && map.hasLayer(layers.sat)) flip(false);
-  mapKey = key; $('sat').hidden = !key; layers.sat = null;
+  mapKey = key; layers.sat = layers.road = null; $('sat').hidden = true; show(layers.map);
   if (!key) return;
-  layers.sat = L.layerGroup([
-    L.tileLayer(photoUrl(key), { maxZoom: 20, maxNativeZoom: 19, attribution: 'Powered by <a href="https://www.esri.com">Esri</a>. Photos: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }),
-    L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=${encodeURIComponent(key)}`, { tileSize: 512, zoomOffset: -1, maxZoom: 20, zIndex: 2 }),
-  ]);
+  const [road, photo] = await Promise.all([googleLayer(key, 'roadmap'), googleLayer(key, 'satellite')]);
+  if (mapKey !== key) return;
+  layers.road = road; layers.sat = photo; $('sat').hidden = false; flip(sat);
 }
-function flip(sat) {
-  if (sat && !layers.sat) return;
-  layers[sat ? 'map' : 'sat']?.remove(); layers[sat ? 'sat' : 'map'].addTo(map);
-  $('sat').textContent = sat ? 'Street map' : 'Satellite'; $('sat').setAttribute('aria-pressed', sat);
-  try { localStorage.setItem('sat', sat ? '1' : '0'); } catch { /* fine */ }
+function flip(on) {
+  sat = on; show(on && layers.sat || layers.road || layers.map);
+  $('sat').textContent = on ? 'Street map' : 'Satellite'; $('sat').setAttribute('aria-pressed', on);
+  try { localStorage.setItem('sat', on ? '1' : '0'); } catch { /* fine */ }
 }
+$('siteName').textContent = `${location.origin}/*`;
 $('keyForm').onsubmit = async (e) => {
-  e.preventDefault(); const b = e.submitter, key = $('mapKey').value.trim(); if (b) b.disabled = true; $('keyMsg').textContent = 'Checking…';
+  e.preventDefault(); const b = e.submitter, key = $('mapKey').value.trim(); if (b) b.disabled = true; $('keyMsg').textContent = 'Checking with Google…';
   try {
-    if (key) await new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = () => no(new Error("That key didn't load a photo. Make sure Basemaps is turned on for it, then try again.")); i.src = photoUrl(key).replace('{z}/{y}/{x}', '10/408/266'); });
-    await api('/api/places', 'PUT', { mapKey: key }); $('mapKey').value = ''; useKey(key || null); if (key) flip(true);
-    $('keyMsg').textContent = key ? 'Saved. Sharp satellite is on for everyone.' : 'Satellite is off.';
+    if (key) await googleSession(key, 'satellite');
+    await api('/api/places', 'PUT', { mapKey: key }); $('mapKey').value = ''; await useKey(key || null); if (key) flip(true);
+    $('keyMsg').textContent = key ? 'Saved. Google Maps is on for everyone.' : 'Google Maps is off.';
   } catch (x) { $('keyMsg').textContent = x.message; }
   if (b) b.disabled = false;
 };

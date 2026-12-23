@@ -30,12 +30,14 @@
 <label for="plSize">Size</label><select id="plSize"><option value="150">House or store (500 ft)</option><option value="250">Church or school (800 ft)</option><option value="800">Neighborhood (half a mile)</option><option value="2500">Small town (a mile and a half)</option></select>
 <p id="plSpot">Tap the spot on the map.</p><div id="plWho" class="row"></div>
 <button class="main">Save place</button><p id="plMsg" class="bad" role="alert"></p></form></details>
-<details id="satSetup"><summary>Sharp satellite photos</summary>
-<p>These come from Esri. You need a free account with them, and the free amount is far more than one family uses.</p>
-<ol><li><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">Make a free ArcGIS Location Platform account</a>.</li>
-<li>In your account, make an API key. Under Location services, turn on <b>Basemaps</b>. Pick the longest expiration date it allows.</li>
-<li>Copy the key and paste it here.</li></ol>
-<form id="keyForm"><label for="mapKey">Map key</label><input id="mapKey" type="text" autocomplete="off" spellcheck="false"><button class="main">Save</button><p id="keyMsg" role="status"></p></form></details>
+<details id="satSetup"><summary>Google Maps and satellite</summary>
+<p>This turns on Google's streets and satellite photos. It needs your own Google Maps key. Google asks for a card, but you can cap daily use so it stays inside the free amount.</p>
+<ol><li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a>, make a project and turn on billing.</li>
+<li>Turn on <b>Map Tiles API</b>.</li>
+<li>Under its quotas, set <b>2D tiles per day</b> to <b>3,000</b>.</li>
+<li>Make an API key. Limit it to <b>Map Tiles API</b> and to this website: <span id="siteName"></span></li>
+<li>Paste the key here.</li></ol>
+<form id="keyForm"><label for="mapKey">Google Maps key</label><input id="mapKey" type="text" autocomplete="off" spellcheck="false"><button class="main">Save</button><p id="keyMsg" role="status"></p></form></details>
 <details><summary>Change passwords</summary><form id="pwForm">
 <label for="cur">Current admin password</label><input id="cur" type="password" autocomplete="current-password" required>
 <label for="newFam">New family password</label><input id="newFam" type="password" autocomplete="off" minlength="10">

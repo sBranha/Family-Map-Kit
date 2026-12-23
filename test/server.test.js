@@ -157,6 +157,6 @@ test('a map saved by the first version still opens', async () => {
 test('satellite key: admin sets it, everyone signed in can use it', async () => {
   reset(); const a = await signIn(), f = await signIn('family-pass-1');
   assert.equal((await places.PUT(req('PUT', { mapKey: 'bad key<script>' }, { cookie: a }))).status, 400);
-  assert.equal((await places.PUT(req('PUT', { mapKey: 'AAPT' + 'a'.repeat(80) }, { cookie: a }))).status, 200);
-  assert.match((await (await people.GET(req('GET', null, { cookie: f }))).json()).mapKey, /^AAPT/);
+  assert.equal((await places.PUT(req('PUT', { mapKey: 'AIza' + 'a'.repeat(35) }, { cookie: a }))).status, 200);
+  assert.match((await (await people.GET(req('GET', null, { cookie: f }))).json()).mapKey, /^AIza/);
 });

@@ -22,7 +22,7 @@ A private map of where your family was last. Each family runs its own copy, on i
 - Only each person's last spot is kept. There is no history.
 - Family sign-ins can only look. The admin adds people, places and alerts.
 - Lost the admin password? Change `SETUP_PASSWORD` in your Vercel project settings, redeploy, and sign in with the new one.
-- Sharp satellite photos need a free Esri account. The steps are on the map under **Sharp satellite photos**.
+- Google streets and satellite are optional and need your own Google Maps key and billing account. The steps are on the map under **Google Maps and satellite**.
 - Vercel's free plan allows 2,000 saves a month. The map slows down before it gets there.
 
 Map data © OpenStreetMap contributors. Uses [Leaflet](https://leafletjs.com).
