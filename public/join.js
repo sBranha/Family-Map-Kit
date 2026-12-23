@@ -1,3 +1,4 @@
+import { adjust, crop } from '/crop.js';
 const $ = (id) => document.getElementById(id);
 const key = location.hash.slice(1), auth = { authorization: `Bearer ${key}` };
 const call = async (method, body) => {
@@ -19,10 +20,24 @@ $('now').onclick = () => {
     (e) => done(e.code === 1 ? "Location is turned off for this browser. Allow it in your phone's settings, then try again." : "Couldn't get your location. Try again outside or near a window."), { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
 };
 $('open').href = `familymap://join?site=${encodeURIComponent(location.origin)}&key=${encodeURIComponent(key)}`;
+const who = key.slice(3, 11); let now = null;
+const mine = (photo) => {
+  now = photo; $('picFix').hidden = !photo;
+  $('picAdd').textContent = photo ? 'New photo' : 'Add my photo'; $('picOff').hidden = !photo;
+  $('picNow').replaceChildren(photo ? Object.assign(new Image(), { src: photo, alt: 'Your photo', className: 'me' }) : 'It shows on the map in place of your first letter.');
+};
+const savePhoto = async (get) => {
+  $('picMsg').textContent = ''; $('picAdd').disabled = $('picOff').disabled = $('picFix').disabled = true;
+  try { const photo = await get(); if (photo != null) { $('picMsg').textContent = 'Saving…'; $('picMsg').textContent = (await call('PUT', { photo })).message; mine(photo); } } catch (e) { $('picMsg').textContent = e.message; }
+  $('picAdd').disabled = $('picOff').disabled = $('picFix').disabled = false; $('pic').value = '';
+};
+$('picAdd').onclick = () => $('pic').click(); $('pic').onchange = () => $('pic').files[0] && savePhoto(() => crop($('pic').files[0], who)); $('picFix').onclick = () => savePhoto(() => adjust(now, who)); $('picOff').onclick = () => savePhoto(async () => '');
+const photoOnly = new URLSearchParams(location.search).has('photo');   // opened from the app's My photo button
 (async () => {
   if (!key) { $('msg').textContent = 'This link is missing its key. Ask for your invite link again.'; return; }
   try {
-    const me = await call('GET'); $('hi').textContent = `Hi, ${me.name}`; $('msg').textContent = "Let's put you on the family map."; $('ok').hidden = false; show();
+    const me = await call('GET'); $('hi').textContent = `Hi, ${me.name}`; mine(me.photo); $('msg').textContent = photoOnly ? '' : "Let's put you on the family map."; $('ok').hidden = false; show();
+    if (photoOnly) { for (const x of document.querySelectorAll('.setup, #iphone, #android')) x.hidden = true; return; }
     const has = await fetch('/family-check-in.shortcut', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
     $(has ? 'quick' : 'hand').hidden = false;
   } catch (e) { $('msg').textContent = e.message; }

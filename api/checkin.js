@@ -1,4 +1,4 @@
-import { checkIn, personByKey, usageAt, ApiError, WRITE_HARD_STOP } from '../lib/core.js';
+import { checkIn, personByKey, setPhoto, usageAt, ApiError, WRITE_HARD_STOP } from '../lib/core.js';
 import { json, keyOf, readBody, wrap } from '../lib/http.js';
 import { sendAll } from '../lib/push.js';
 import { read, update } from '../lib/store.js';
@@ -18,7 +18,17 @@ export const POST = wrap(async (request) => {
 });
 export const GET = wrap(async (request) => {
   const { person } = personByKey(await read(), keyOf(request));
-  return json({ ok: true, name: person.name, last: person.last && { at: person.last.at } });
+  return json({ ok: true, name: person.name, photo: person.photo ?? null, last: person.last && { at: person.last.at } });
+});
+/** Your own photo, and nobody else's. */
+export const PUT = wrap(async (request) => {
+  const body = await readBody(request, 26000), key = keyOf(request, body);
+  await update((state) => {
+    const { id } = personByKey(state, key);
+    if (usageAt(state, Date.now()).writes >= WRITE_HARD_STOP) throw new ApiError(503, 'The free storage limit for this month is used up. Try again next month.');
+    setPhoto(state, id, body.photo);
+  });
+  return json({ ok: true, message: body.photo ? 'Your photo is on the family map.' : 'Your photo is off.' });
 });
 export const DELETE = wrap(async (request) => {
   const key = keyOf(request);

@@ -1,3 +1,4 @@
+import { adjust, crop } from '/crop.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, draftDot = null, layers;
@@ -37,15 +38,6 @@ function face(p, tag, more = '') {
   const d = el(tag, { className: `dot ${more}` }); d.style.background = p.color;
   if (p.photo) { d.classList.add('photo'); d.style.borderColor = p.color; d.append(el('img', { src: p.photo, alt: '' })); } else d.textContent = initial(p.name);
   return d;
-}
-/** Shrinks a picture to a small square before it leaves this device. */
-async function shrink(file) {
-  let img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new Error("That picture couldn't be opened. Try a JPG or a screenshot of it."); }
-  const n = 160, side = Math.min(img.width, img.height), c = el('canvas', { width: n, height: n }), g = c.getContext('2d');
-  g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
-  g.drawImage(img, (img.width - side) / 2, (img.height - side) * .4, side, side, 0, 0, n, n);
-  for (const q of [.85, .7, .5, .3]) { const u = c.toDataURL('image/jpeg', q); if (u.length < 23000) return u; }
-  throw new Error("That picture didn't work. Try another one.");
 }
 function draw() {
   $('list').replaceChildren(...people.map((p) => {
@@ -116,10 +108,10 @@ function drawManage() {
     const link = el('button', { type: 'button', textContent: 'New invite link' }), del = el('button', { type: 'button', textContent: 'Remove' });
     twice(link, 'Old one stops. Tap again', $('addMsg'), async () => showInvite(await api('/api/people', 'PUT', { id: p.id })));
     twice(del, 'Tap again to remove', $('addMsg'), async () => { await api('/api/people', 'DELETE', { id: p.id }); $('invite').hidden = true; await load(); });
-    const pic = el('input', { type: 'file', accept: 'image/*', hidden: true }), photo = el('button', { type: 'button', textContent: p.photo ? 'Change photo' : 'Add photo' });
-    const save = async (get) => { photo.disabled = true; $('addMsg').textContent = ''; try { await api('/api/people', 'PATCH', { id: p.id, photo: await get() }); await load(); } catch (e) { $('addMsg').textContent = e.message; } photo.disabled = false; };
-    photo.onclick = () => pic.click(); pic.onchange = () => pic.files[0] && save(() => shrink(pic.files[0]));
-    const off = p.photo ? [el('button', { type: 'button', textContent: 'Take photo off', onclick: () => save(async () => '') })] : [];
+    const pic = el('input', { type: 'file', accept: 'image/*', hidden: true }), photo = el('button', { type: 'button', textContent: p.photo ? 'New photo' : 'Add photo' });
+    const save = async (get) => { photo.disabled = true; $('addMsg').textContent = ''; try { const pick = await get(); if (pick != null) { await api('/api/people', 'PATCH', { id: p.id, photo: pick }); await load(); } } catch (e) { $('addMsg').textContent = e.message; } photo.disabled = false; };
+    photo.onclick = () => pic.click(); pic.onchange = () => { const f = pic.files[0]; pic.value = ''; if (f) save(() => crop(f, p.id)); };
+    const off = p.photo ? [el('button', { type: 'button', textContent: 'Adjust photo', onclick: () => save(() => adjust(p.photo, p.id)) }), el('button', { type: 'button', textContent: 'Take photo off', onclick: () => save(async () => '') })] : [];
     return line(p.name, photo, pic, ...off, link, del);
   }));
 }

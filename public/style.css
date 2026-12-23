@@ -43,3 +43,6 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 .photo{overflow:hidden;padding:0}.photo img{width:100%!important;height:100%!important;object-fit:cover;display:block}
 .face .photo{width:48px;height:48px;margin:-4px -2px 0}.mid .face .photo{width:38px;height:38px;margin:0}.far .face .photo{width:28px;height:28px}
 #addPlace{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm{border-top:0;margin-top:0;padding-top:0}#findForm button{margin-top:.5rem}#found button{display:block;width:100%;text-align:left;font-weight:400}
+.me{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block}
+.crop{border:0;border-radius:12px;padding:1.25rem;background:var(--card);color:var(--ink);max-width:min(22rem,94vw)}.crop::backdrop{background:#000a}.crop p{margin:.3rem 0 .7rem}
+.cropbox{display:block;width:280px;max-width:100%;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:8px;margin:0 auto .75rem}.cropbox:active{cursor:grabbing}.crop input{padding:0;border:0;background:none;accent-color:var(--barn);min-height:36px}.crop .row{margin-top:.6rem}

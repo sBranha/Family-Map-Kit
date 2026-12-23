@@ -214,3 +214,14 @@ test('storage on your own web host: carries over, locks, refuses stale saves and
     await assert.rejects(hostBackend(url, 'y'.repeat(43)).read());
   } finally { php.kill(); fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+test('everyone can set their own photo with their own key, and only their own', async () => {
+  reset();
+  const c = await signIn(), a = await add(c, 'Mom'), b = await add(c, 'Dad'), pic = 'data:image/jpeg;base64,/9j/' + 'A'.repeat(300);
+  const put = (key, body) => checkin.PUT(req('PUT', body, key ? { authorization: `Bearer ${key}` } : {}));
+  assert.equal((await put(null, { photo: pic })).status, 401); assert.equal((await put(a.key, { photo: 'nope' })).status, 400);
+  assert.equal((await put(a.key, { photo: pic, id: b.id })).status, 200);
+  const st = JSON.parse(mem); assert.equal(st.people[a.id].photo, pic); assert.ok(!st.people[b.id].photo);
+  assert.equal((await (await checkin.GET(req('GET', null, { authorization: `Bearer ${a.key}` }))).json()).photo, pic);
+  assert.equal((await put(a.key, { photo: '' })).status, 200); assert.ok(!JSON.parse(mem).people[a.id].photo);
+});
