@@ -34,3 +34,4 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 .gmaps{font:500 15px/1 Roboto,"Segoe UI",Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;margin:0 0 8px 12px!important;pointer-events:none}.gmaps.plain{color:#5e5e5e;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .house{display:grid;place-items:center;width:34px;height:34px}.house svg{width:34px;height:34px;filter:drop-shadow(0 1px 2px #0008)}
 .housetag{background:none;border:0;box-shadow:none;color:#22302b;font:700 14px/1.1 "Segoe UI",Roboto,Arial,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.housetag:before{display:none}
+.qr{background:#fff;padding:14px;border-radius:8px;width:100%;max-width:260px;margin:.75rem 0}.qr svg{display:block;width:100%;height:auto}

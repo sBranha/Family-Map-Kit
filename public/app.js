@@ -190,8 +190,11 @@ function showInvite({ name, key }) {
   copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied'; } catch { copy.textContent = 'Press and hold the link'; } };
   const acts = el('div', { className: 'row' }, copy);
   if (navigator.share) { const s = el('button', { type: 'button', className: 'main', textContent: 'Send it' }); s.onclick = () => navigator.share({ title: 'Family Map', text: `${name}, this sets up your phone for our family map:`, url }).catch(() => {}); acts.prepend(s); }
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const qr = el('div', { className: 'qr', innerHTML: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) });
+  qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', `Code that opens ${name}'s invite link`);
   $('invite').replaceChildren(el('h2', { textContent: `${name}'s invite link` }),
-    el('p', { textContent: `Send this only to ${name}. Opening it on their phone shows them how to set it up. For your own Android phone, open it there.` }),
+    el('p', { textContent: `Send this only to ${name}. Opening it on their phone shows them how to set it up. If the phone is here with you, point its camera at this square and tap the link that pops up.` }), qr,
     el('p', { className: 'link', textContent: url }), acts, el('p', { className: 'small soft', textContent: "It's shown once. If you lose it, make a new one below." }));
   $('invite').hidden = false; $('invite').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
