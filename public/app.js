@@ -131,7 +131,7 @@ function drawHouses(list) {
 // ---- places and alerts ----
 function drawPlaces() {
   rings.forEach((r) => r.remove());
-  rings = map ? places.map((p) => L.circle([p.lat, p.lon], { radius: p.radius, color: '#22302b', weight: 2, dashArray: '5 5', fillOpacity: .06 }).bindTooltip(el('span', { textContent: p.name })).addTo(map)) : [];
+  rings = map && $('places').open ? places.map((p) => L.circle([p.lat, p.lon], { radius: p.radius, color: '#22302b', weight: 2, dashArray: '5 5', fillOpacity: .06 }).bindTooltip(el('span', { textContent: p.name })).addTo(map)) : [];
   $('placeList').replaceChildren(...places.map((p) => {
     const show = el('button', { type: 'button', textContent: 'Show' }), del = el('button', { type: 'button', textContent: 'Remove' });
     show.onclick = () => map.fitBounds(L.latLng(p.lat, p.lon).toBounds(p.radius * 3));
@@ -150,7 +150,7 @@ function pick(lat, lon) {
 }
 function clearDraft() { draft?.remove(); draft = null; $('plSpot').textContent = 'Tap the spot on the map.'; $('plSpot').className = ''; }
 $('plSize').onchange = () => draft?.setRadius(Number($('plSize').value));
-$('places').ontoggle = () => { if (!$('places').open) clearDraft(); else alertState(); };
+$('places').ontoggle = () => { drawPlaces(); if (!$('places').open) clearDraft(); else alertState(); };
 $('placeForm').onsubmit = async (e) => {
   e.preventDefault(); const b = e.submitter; $('plMsg').textContent = '';
   if (!draft) { $('plMsg').textContent = 'Tap the spot on the map first.'; return; }
