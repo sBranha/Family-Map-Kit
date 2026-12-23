@@ -17,6 +17,11 @@
 <div id="app" hidden><section id="side">
 <div class="top"><h1>Family Map</h1><button id="refresh">Refresh</button></div>
 <p id="status" class="small soft" role="status"></p><ul id="list"></ul>
+<details id="note" hidden><summary>Send a message</summary>
+<label for="nFrom">From</label><select id="nFrom"></select><label for="nTo">To</label><select id="nTo"></select>
+<div id="nQuick" class="row"></div>
+<form id="noteForm"><label for="nText">Or type your own</label><input id="nText" maxlength="150" autocomplete="off"><button class="main">Send</button></form>
+<p id="nMsg" role="status"></p><p class="small soft">Everybody with alerts turned on sees it.</p></details>
 <div id="invite" class="box" hidden></div>
 <div id="admin" hidden>
 <details id="people"><summary>Add or remove people</summary>

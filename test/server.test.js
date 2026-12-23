@@ -258,3 +258,16 @@ test('family can turn on alerts, but not touch places, and a new family password
   assert.equal((await login.PUT(req('PUT', { current: 'test-pass-phrase', family: 'a-new-family-one' }, { cookie: c }))).status, 200);
   assert.deepEqual(JSON.parse(mem).push.subs.map((x) => x.role), ['admin']);
 });
+
+test('a message names who it is from and to, reaches the other devices, and is not saved', async () => {
+  reset(); const message = await import('../api/message.js'), c = await signIn(), f = await signIn('family-pass-1'), a = await add(c, 'Dad'), b = await add(c, 'Mom'), got = [];
+  setSender(async (s, body) => { const n = JSON.parse(body); got.push([s.endpoint.slice(-1), n.title, n.body]); });
+  const go = (o, cookie = f) => message.POST(req('POST', { from: a.id, to: b.id, text: "I'm on my way.", ...o }, cookie ? { cookie } : {}));
+  assert.equal((await go({}, null)).status, 401); assert.equal((await go({})).status, 409);
+  for (const e of ['a', 'f']) await notify.POST(req('POST', { subscription: { endpoint: 'https://web.push.apple.com/' + e, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } } }, { cookie: c }));
+  got.length = 0; const w = etag;
+  for (const bad of [{ from: '' }, { from: '__proto__' }, { to: 'nobody' }, { text: ' ' }, { text: 'x'.repeat(151) }]) assert.equal((await go(bad)).status, 400);
+  assert.equal((await go({ skip: 'https://web.push.apple.com/a' })).status, 200); assert.deepEqual(got.splice(0), [['f', 'Dad', "Hey Mom, I'm on my way."]]);
+  assert.equal((await go({ to: 'all' })).status, 200); assert.deepEqual(got.map((x) => x[2]), ["Hey everybody, I'm on my way.", "Hey everybody, I'm on my way."]);
+  assert.equal(etag, w);
+});

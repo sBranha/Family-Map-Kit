@@ -275,6 +275,33 @@ function showInvite({ name, key }) {
   $('invite').hidden = false; $('invite').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// ---- short messages, sent as alerts ----
+const NOTES = ["I'm on my way.", "I'm here.", "I'm running late.", 'Call me when you can.'];
+function drawNote() {
+  $('note').hidden = !people.length;
+  const all = [...people].sort((a, b) => a.name.localeCompare(b.name)), sig = JSON.stringify(all.map((p) => [p.id, p.name]));
+  if ($('note').dataset.sig === sig) return;   // leave the choices alone while someone is picking
+  $('note').dataset.sig = sig;
+  let me = $('nFrom').value, to = $('nTo').value; try { me ||= localStorage.getItem('me') ?? ''; to ||= localStorage.getItem('to') ?? ''; } catch { /* fine */ }
+  const opts = () => all.map((p) => el('option', { value: p.id, textContent: p.name })), has = (id) => all.some((p) => p.id === id);
+  $('nFrom').replaceChildren(el('option', { value: '', textContent: 'Who are you?' }), ...opts()); $('nFrom').value = has(me) ? me : '';
+  $('nTo').replaceChildren(el('option', { value: 'all', textContent: 'Everybody' }), ...opts()); $('nTo').value = has(to) ? to : 'all';
+}
+async function sendNote(text) {
+  const from = $('nFrom').value, to = $('nTo').value, msg = $('nMsg'), buttons = $('note').querySelectorAll('button');
+  if (!from) { msg.textContent = 'Pick who you are first.'; $('nFrom').focus(); return; }
+  try { localStorage.setItem('me', from); localStorage.setItem('to', to); } catch { /* fine */ }
+  for (const b of buttons) b.disabled = true; msg.textContent = 'Sending…';
+  try {
+    const mine = await current().catch(() => null);
+    await api('/api/message', 'POST', { from, to, text, skip: mine?.endpoint });
+    msg.textContent = `Sent: "Hey ${to === 'all' ? 'everybody' : $('nTo').selectedOptions[0].textContent}, ${text}"`; $('nText').value = '';
+  } catch (e) { msg.textContent = e.message; }
+  for (const b of buttons) b.disabled = false;
+}
+$('nQuick').append(...NOTES.map((t) => el('button', { type: 'button', textContent: t.replace(/\.$/, ''), onclick: () => sendNote(t) })));
+$('noteForm').onsubmit = (e) => { e.preventDefault(); const t = $('nText').value.trim(); if (t) sendNote(t); else $('nMsg').textContent = 'Type a message first.'; };
+
 let alertsKept = false;
 /** Keeps this device's alerts working after a password change or a new sign-in. */
 async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), quiet: true }); } catch { /* the button still works */ } }
@@ -304,7 +331,7 @@ async function load() {
     useKey(d.mapKey).catch((e) => { $('status').textContent = role === 'admin' ? e.message : 'Showing the backup map.'; });
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
-  draw(); drawHouses(d.houses ?? []); frame(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
+  draw(); drawNote(); drawHouses(d.houses ?? []); frame(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
   if (!/^(Google|Couldn't reach Google|Showing)/.test($('status').textContent)) $('status').textContent = `Updated ${clock(Date.now())}`;
 }
 /** A crisp drawn map. Phones too old for it get the plain picture version. */
