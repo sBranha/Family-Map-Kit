@@ -13,13 +13,14 @@ export const GET = wrap(async (request) => {
   return json({ ok: true, key });
 });
 export const POST = wrap(async (request) => {
-  const { subscription, quiet } = await readBody(request), sub = cleanSubscription(subscription);
+  const { subscription, quiet, me } = await readBody(request), sub = cleanSubscription(subscription);
   let push;
   await adminChange(request, (s, role) => {
     push = pushSetup(s);
+    const old = push.subs.find((x) => x.endpoint === sub.endpoint), who = typeof me === 'string' && Object.hasOwn(s.people, me) ? me : old?.who;
     // A device that already has alerts checks in quietly when the map opens; only write if something changed.
-    if (quiet && push.subs.some((x) => x.endpoint === sub.endpoint && (x.role ?? 'admin') === role)) return { saved: false };
-    const all = [...push.subs.filter((x) => x.endpoint !== sub.endpoint), { ...sub, role }], kind = (r) => all.filter((x) => (x.role ?? 'admin') === r);
+    if (quiet && old && (old.role ?? 'admin') === role && old.who === who) return { saved: false };
+    const all = [...push.subs.filter((x) => x.endpoint !== sub.endpoint), { ...sub, role, ...(who && { who }) }], kind = (r) => all.filter((x) => (x.role ?? 'admin') === r);
     push.subs = [...kind('admin').slice(-10), ...kind('family').slice(-60)];
   }, ANYONE);
   if (quiet) return json({ ok: true });

@@ -72,8 +72,9 @@ function draw() {
     if (m.photo !== p.photo) { m.photo = p.photo; m.box.replaceChildren(face(p, 'div', 'pin')); }
     m.dot.setLatLng(at); m.ring.setLatLng(at).setRadius(Math.min(p.last.acc ?? 0, 3000));
     const go = el('a', { textContent: 'Open in Google Maps', target: '_blank', rel: 'noopener noreferrer', href: `https://www.google.com/maps/search/?api=1&query=${p.last.lat},${p.last.lon}` });
-    const card = el('div', {}, el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go);
-    if (fresh) m.dot.bindPopup(card); else m.dot.setPopupContent(card);   // stays open through the once-a-minute refresh
+    m.top ??= el('div'); m.top.replaceChildren(el('b', {}, p.name, ...battery(p)), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go);
+    m.say ??= sayBox(p.id); m.say.hidden = p.id === me;   // nobody needs to message themselves
+    if (fresh) m.dot.bindPopup(el('div', { className: 'card' }, m.top, m.say), { minWidth: 230, maxWidth: 250 });   // the once-a-minute refresh only touches the top, so typing isn't lost
     if (fresh) m.dot.on('click', () => goTo(p.id));   // after bindPopup, so its own open/close runs first
   }
   for (const id of Object.keys(markers)) if (!live.has(id)) { markers[id].dot.remove(); markers[id].ring.remove(); delete markers[id]; }
@@ -95,7 +96,7 @@ function spread() {
       const dx = g.length < 2 ? 0 : Math.round(cx + (i % 4 - (inRow - 1) / 2) * wide - p.at.x), dy = g.length < 2 ? 0 : Math.round(cy + row * tall - p.at.y);
       p.m.box.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : '';
       const t = p.m.dot.getTooltip(); t.options.offset = L.point(dx, 20 + dy); t.update();
-      const c = p.m.dot.getPopup(); if (c) { c.options.offset = L.point(dx, 7 + dy - (z >= 14 ? 14 : 0)); if (c.isOpen()) c.update(); }
+      const c = p.m.dot.getPopup(); if (c) { const o = L.point(dx, 7 + dy - (z >= 14 ? 14 : 0)), moved = !o.equals(c.options.offset); c.options.offset = o; if (moved && c.isOpen()) c.update(); }   // updating rebuilds it, which would stop someone mid-typing
       p.m.shift = L.point(dx, dy);
     });
   }
@@ -253,7 +254,7 @@ $('alerts').onclick = async () => {
       const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
       await navigator.serviceWorker.register('/sw.js'); const reg = await navigator.serviceWorker.ready;
       const s = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-      await api('/api/notify', 'POST', { subscription: s.toJSON() });
+      await api('/api/notify', 'POST', { subscription: s.toJSON(), me });
       msg.textContent = 'Alerts are on. You should see a test alert now.';
     }
   } catch (e) { msg.textContent = e.name === 'AbortError' ? "Your browser couldn't turn on alerts. Try again in a minute." : e.message; }
@@ -276,35 +277,48 @@ function showInvite({ name, key }) {
 }
 
 // ---- short messages, sent as alerts ----
-const NOTES = ["I'm on my way.", "I'm here.", "I'm running late.", 'Call me when you can.'];
+const NOTES = [["On my way", "I'm on my way."], ["I'm here", "I'm here."], ['Running late', "I'm running late."], ['Call me', 'Call me when you can.']];
+let me = null;   // who uses this device; asked once, then remembered
+try { me = localStorage.getItem('me'); } catch { /* asked again next time */ }
+const nameOf = (id) => people.find((p) => p.id === id)?.name;
+async function iAm(id) {
+  me = id; try { localStorage.setItem('me', id); } catch { /* fine */ }
+  if (role === 'admin') await api('/api/message', 'PUT', { me: id });   // so the admin's other devices know too
+  await keepAlerts(); draw(); drawNote();
+}
+/** "Which one is you?", only ever asked once on a device. */
+function askMe(box, then) {
+  const msg = el('p', { className: 'bad' });
+  box.replaceChildren(el('p', {}, el('b', { textContent: 'Which one is you?' })), el('div', { className: 'row' }, ...[...people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => el('button', { type: 'button', textContent: p.name, onclick: async () => {
+    try { await iAm(p.id); box.replaceChildren(); await then?.(); } catch (e) { msg.textContent = e.message; } } }))), msg);
+}
+/** The buttons and box for messaging one person, or 'all'. */
+function sayBox(to) {
+  const msg = el('p', { className: 'said' }), ask = el('div'), text = el('input', { maxLength: 150, autocomplete: 'off', placeholder: 'Type a message' }), box = el('div', { className: 'say' });
+  text.setAttribute('aria-label', 'Message'); msg.setAttribute('role', 'status');
+  const send = async (t, typed) => {
+    if (!nameOf(me)) { msg.textContent = ''; askMe(ask, () => to === me ? null : send(t, typed)); return; }
+    const buttons = box.querySelectorAll('button'); for (const b of buttons) b.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const mine = await current().catch(() => null), r = await api('/api/message', 'POST', { from: me, to, text: t, skip: mine?.endpoint });
+      msg.textContent = to === 'all' ? 'Sent to everybody with alerts on.' : r.only ? `Sent to ${nameOf(to)}.` : `Sent. Everybody with alerts on can see it, because no phone is marked as ${nameOf(to)}'s yet.`; if (typed) text.value = '';
+    } catch (e) { msg.textContent = e.message; }
+    for (const b of buttons) b.disabled = false;
+  };
+  const form = el('form', { className: 'sayrow' }, text, el('button', { className: 'main', textContent: 'Send' }));
+  form.onsubmit = (e) => { e.preventDefault(); const t = text.value.trim(); if (t) send(t, true); };
+  box.append(el('div', { className: 'quick' }, ...NOTES.map(([label, t]) => el('button', { type: 'button', textContent: label, onclick: () => send(t) }))), form, ask, msg);
+  return box;
+}
+$('noteAll').append(sayBox('all'));
 function drawNote() {
-  $('note').hidden = !people.length;
-  const all = [...people].sort((a, b) => a.name.localeCompare(b.name)), sig = JSON.stringify(all.map((p) => [p.id, p.name]));
-  if ($('note').dataset.sig === sig) return;   // leave the choices alone while someone is picking
-  $('note').dataset.sig = sig;
-  let me = $('nFrom').value, to = $('nTo').value; try { me ||= localStorage.getItem('me') ?? ''; to ||= localStorage.getItem('to') ?? ''; } catch { /* fine */ }
-  const opts = () => all.map((p) => el('option', { value: p.id, textContent: p.name })), has = (id) => all.some((p) => p.id === id);
-  $('nFrom').replaceChildren(el('option', { value: '', textContent: 'Who are you?' }), ...opts()); $('nFrom').value = has(me) ? me : '';
-  $('nTo').replaceChildren(el('option', { value: 'all', textContent: 'Everybody' }), ...opts()); $('nTo').value = has(to) ? to : 'all';
+  $('note').hidden = !people.length; const n = nameOf(me); $('nMe').hidden = !n;
+  $('nMe').replaceChildren(`Messages from this device say they're from ${n}. `, el('button', { type: 'button', className: 'plain', textContent: 'Not you?', onclick: () => askMe($('nMe')) }));
 }
-async function sendNote(text) {
-  const from = $('nFrom').value, to = $('nTo').value, msg = $('nMsg'), buttons = $('note').querySelectorAll('button');
-  if (!from) { msg.textContent = 'Pick who you are first.'; $('nFrom').focus(); return; }
-  try { localStorage.setItem('me', from); localStorage.setItem('to', to); } catch { /* fine */ }
-  for (const b of buttons) b.disabled = true; msg.textContent = 'Sending…';
-  try {
-    const mine = await current().catch(() => null);
-    await api('/api/message', 'POST', { from, to, text, skip: mine?.endpoint });
-    msg.textContent = `Sent: "Hey ${to === 'all' ? 'everybody' : $('nTo').selectedOptions[0].textContent}, ${text}"`; $('nText').value = '';
-  } catch (e) { msg.textContent = e.message; }
-  for (const b of buttons) b.disabled = false;
-}
-$('nQuick').append(...NOTES.map((t) => el('button', { type: 'button', textContent: t.replace(/\.$/, ''), onclick: () => sendNote(t) })));
-$('noteForm').onsubmit = (e) => { e.preventDefault(); const t = $('nText').value.trim(); if (t) sendNote(t); else $('nMsg').textContent = 'Type a message first.'; };
 
 let alertsKept = false;
 /** Keeps this device's alerts working after a password change or a new sign-in. */
-async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), quiet: true }); } catch { /* the button still works */ } }
+async function keepAlerts() { try { const s = await current(); if (s && Notification.permission === 'granted') await api('/api/notify', 'POST', { subscription: s.toJSON(), me, quiet: true }); } catch { /* the button still works */ } }
 $('famAlerts').ontoggle = () => { if ($('famAlerts').open) alertState(); };
 const pics = new Map();   // photos already fetched on this visit
 async function load() {
@@ -314,6 +328,7 @@ async function load() {
   if (d.role === 'setup') { $('login').hidden = true; $('app').hidden = true; $('setup').hidden = false; $('sAdmin').focus(); return; }
   role = d.role; places = d.places ?? []; $('admin').hidden = role !== 'admin'; $('famAlerts').hidden = role !== 'family';
   if (role === 'family') $('famAlerts').append($('alertBlock')); else $('places').querySelector('summary').after($('alertBlock'));
+  if (d.me) me = d.me;
   if (!alertsKept) { alertsKept = true; keepAlerts(); }
   skew = d.now - Date.now();
   people = d.people.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));

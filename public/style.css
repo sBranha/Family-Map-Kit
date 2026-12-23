@@ -12,7 +12,9 @@ input{font:inherit;width:100%;min-height:46px;padding:.5rem .75rem;border:1px so
 .gate{max-width:23rem;margin:12vh auto 0;padding:1.25rem}.gate label,#places label,#pwForm label,#keyForm label{display:block;margin:.8rem 0 .3rem}.gate .main{width:100%;margin-top:.75rem}#setup{margin-top:4vh}
 .gate .check,#places .check{display:flex;gap:.6rem;align-items:center;min-height:44px}.check input{width:22px;min-height:22px}a{color:var(--link)}
 select{font:inherit;width:100%;min-height:46px;padding:.5rem;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
-#note label{display:block;margin:.8rem 0 .3rem}#nQuick{margin-top:.8rem}#noteForm .main{margin-top:.5rem}
+.say{margin-top:.6rem}.quick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.quick button{padding:.3rem .4rem;font-size:.92rem}.sayrow{display:flex;gap:6px;margin-top:6px}.sayrow input{flex:1;min-width:0;font-size:16px}.say p{margin:.4rem 0 0}.said:empty{display:none}
+.card .main{color:#fff}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink)}.card{font-size:15px;line-height:1.4}.card a{color:var(--link)}.card [hidden]{display:none}
+.plain{border:0;background:none;padding:0 .3rem;min-height:32px;font-size:inherit;text-decoration:underline;color:var(--link)}
 #placeForm{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm .main,#pwForm .main,#keyForm .main{margin-top:.75rem}.picked{font-weight:600}
 #app{height:100dvh;display:grid;grid-template-columns:22rem 1fr}
 #side{overflow:auto;border-right:1px solid var(--line);padding:1rem;background:var(--paper)}#mapWrap{position:relative;min-height:0}#sat{position:absolute;z-index:5;top:10px;right:10px;background:#fff;color:#22302b;border-color:#8a948e}

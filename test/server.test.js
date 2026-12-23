@@ -271,3 +271,19 @@ test('a message names who it is from and to, reaches the other devices, and is n
   assert.equal((await go({ to: 'all' })).status, 200); assert.deepEqual(got.map((x) => x[2]), ["Hey everybody, I'm on my way.", "Hey everybody, I'm on my way."]);
   assert.equal(etag, w);
 });
+
+test("a message goes only to that person's own devices once they're known, and the admin is only asked once", async () => {
+  reset(); const message = await import('../api/message.js'), c = await signIn(), f = await signIn('family-pass-1'), a = await add(c, 'Dad'), b = await add(c, 'Mom'), k = await add(c, 'Kid'), got = [];
+  setSender(async (s) => { got.push(s.endpoint.slice(-1)); });
+  const sub = (e, cookie, more) => notify.POST(req('POST', { subscription: { endpoint: 'https://web.push.apple.com/' + e, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }, ...more }, { cookie }));
+  await sub('d', c, { me: a.id }); await sub('m', f); await sub('k', f, { me: k.id }); got.length = 0;
+  const go = async (to) => (await message.POST(req('POST', { from: a.id, to, text: 'hi', skip: 'https://web.push.apple.com/d' }, { cookie: c }))).json();
+  assert.equal((await go(b.id)).only, false); assert.deepEqual(got.splice(0).sort(), ['k', 'm']);
+  await sub('m', f, { me: b.id, quiet: true }); await sub('m', f, { quiet: true }); const w = etag; await sub('m', f, { me: b.id, quiet: true }); assert.equal(etag, w);
+  assert.equal((await go(b.id)).only, true); assert.deepEqual(got.splice(0), ['m']);
+  await go('all'); assert.deepEqual(got.splice(0).sort(), ['k', 'm']);
+  const me = async (cookie) => (await (await people.GET(req('GET', null, { cookie }))).json()).me;
+  assert.equal((await message.PUT(req('PUT', { me: a.id }, { cookie: f }))).status, 403); assert.equal((await message.PUT(req('PUT', { me: 'x' }, { cookie: c }))).status, 404);
+  assert.equal(await me(c), undefined); assert.equal((await message.PUT(req('PUT', { me: a.id }, { cookie: c }))).status, 200);
+  assert.equal(await me(c), a.id); assert.equal(await me(f), undefined);
+});

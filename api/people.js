@@ -8,6 +8,7 @@ export const GET = wrap(async (request) => {
   if (role === 'setup') return json({ ok: true, role });
   const out = { ok: true, role, now: Date.now(), people: publicPeople(state), mapKey: state.mapKey ?? null, houses: houses(state) };
   if (new URL(request.url).searchParams.has('photos')) out.photos = photosOf(state);
+  if (role === 'admin' && Object.hasOwn(state.people, state.adminId ?? '')) out.me = state.adminId;
   if (role === 'admin') out.places = Object.entries(state.places).map(([id, p]) => ({ id, ...p }));
   return json(out);
 });
