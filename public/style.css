@@ -47,3 +47,4 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 .crop{border:0;border-radius:12px;padding:1.25rem;background:var(--card);color:var(--ink);max-width:min(22rem,94vw)}.crop::backdrop{background:#000a}.crop p{margin:.3rem 0 .7rem}
 .cropbox{display:block;width:280px;max-width:100%;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:8px;margin:0 auto .75rem}.cropbox:active{cursor:grabbing}.crop input{padding:0;border:0;background:none;accent-color:var(--barn);min-height:36px}.crop .row{margin-top:.6rem}
 #pickPhone{margin:.5rem 0}[aria-pressed=true][data-phone]{background:var(--barn);border-color:var(--barn);color:#fff}#how ol{padding-left:1.3rem}#how li{margin:.5rem 0}
+.page ul{padding-left:1.1rem;margin:.3rem 0}.page ul li{margin:.25rem 0}

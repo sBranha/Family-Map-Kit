@@ -5,15 +5,29 @@
 <div class="box setup"><h2>What gets shared</h2><p>Your last location, the time, and your battery level if your phone sends it. Anyone with the family password can see it. The family map keeps only your last spot.</p><p>The Android app also keeps a trail of where the phone has been, under "Where I've been." It stays on that phone and never goes on the map, but anyone who can open the phone can look at it. You can turn it off or erase it there.</p><p>The person who runs the map can also get an alert when you get to or leave places they've picked, like home.</p><p>You can stop any time: delete the app or shortcut. The person who runs the map can take you off it.</p></div>
 <div class="box" id="myPhoto"><h2>Your photo</h2><p id="picNow">It shows on the map in place of your first letter.</p><div class="row"><button id="picAdd" type="button">Add my photo</button><button id="picFix" type="button" hidden>Adjust</button><button id="picOff" type="button" hidden>Take it off</button></div><input id="pic" type="file" accept="image/*" hidden><p id="picMsg" role="status"></p></div>
 <section id="iphone"><h2>iPhone setup</h2>
-<p>This uses a free app called <b>OwnTracks</b>. It checks in by itself when you go somewhere, and it's easy on the battery. It takes about five minutes, one time.</p><ol>
+<p>This uses a free app called <b>OwnTracks</b>. It checks in by itself when you go somewhere, and it's easy on the battery. It takes about ten minutes, one time. Leave this page open while you do it.</p><ol>
 <li><a class="btn" href="https://apps.apple.com/us/app/owntracks/id692424691" target="_blank" rel="noopener">Get OwnTracks</a><br><span class="small soft">Free in the App Store. It needs iOS 18.6 or newer.</span></li>
-<li>Open it. When it asks for your location, tap <b>Allow While Using App</b>. If it asks again, tap <b>Change to Always Allow</b>.</li>
-<li>Let it take setup from this page. In OwnTracks, tap the <b>i</b> at the top left, then <b>Settings</b>, then <b>Remote Control</b>. Turn on <b>Allow external configuration</b> and say yes.</li>
-<li>Come back here and tap this. When OwnTracks shows the changes, tap <b>OK</b>.<br><a id="ot" class="btn main">Set it up for me</a></li>
-<li>In OwnTracks, go to the <b>Map</b>. Tap the share button at the top right, then <b>Send location now</b>.</li>
+<li>Open it. It asks a few questions the first time:<ul>
+<li>Location: <b>Allow While Using App</b>. If it asks again later, <b>Change to Always Allow</b>.</li>
+<li>Motion &amp; Fitness: <b>Allow</b>. It helps save battery.</li>
+<li>Notifications: <b>Allow</b>.</li>
+<li>Setup, about your own server: <b>Continue</b>. This page takes care of that.</li>
+<li>Map Interaction: <b>No</b>.</li>
+<li>Reverse Geocoding Address Resolution: <b>No</b>.</li></ul></li>
+<li>On the OwnTracks <b>Map</b> screen, tap the <b>i</b> at the top left. Then tap <b>Settings</b>.</li>
+<li>Scroll all the way down to <b>Remote Control</b>. Tap the small <b>i in a circle</b> at the right end of that line. Tapping the words does nothing.</li>
+<li>Turn on the first switch, <b>Allow external configuration</b>. When it warns you, tap <b>Continue</b>. Leave the other switches alone.</li>
+<li>Come back to this page and tap this button. If it asks to open OwnTracks, say yes. OwnTracks shows a list of changes. Tap <b>Continue</b>.<br><a id="ot" class="btn main">Set it up for me</a></li>
+<li>In OwnTracks, tap <b>Map</b> at the bottom. Tap the share button at the top right (a box with an arrow pointing up), then <b>Send location now</b>.</li>
 <li>Come back here to see if it worked.<br><b id="otSeen" role="status">Waiting for your first check-in…</b></li>
-<li>Last thing: open the iPhone's <b>Settings</b>, then <b>Apps</b>, <b>OwnTracks</b>, <b>Location</b>. Pick <b>Always</b> and turn on <b>Precise Location</b>.</li></ol>
-<p>Now turn <b>Allow external configuration</b> back off, so nothing else can change it. Don't swipe OwnTracks closed. It has to stay open in the background.</p>
+<li>Open the iPhone's own <b>Settings</b> app, then <b>Apps</b>, <b>OwnTracks</b>, <b>Location</b>. Pick <b>Always</b> and turn on <b>Precise Location</b>.</li>
+<li>Go back to that switch in OwnTracks and turn <b>Allow external configuration</b> off, so nothing else can change your settings.</li></ol>
+<p><b>Don't swipe OwnTracks closed.</b> It has to stay open in the background. If you restart the phone, open it once.</p>
+<details><summary>Something not working?</summary>
+<p><b>"URI or file configuration not allowed":</b> the switch in step 5 is still off. Turn it on, tap Continue on the warning, then tap "Set it up for me" again.</p>
+<p><b>"Set it up for me" does nothing:</b> make sure OwnTracks is installed and this page is open in Safari, not inside Facebook or another app.</p>
+<p><b>Still says "Waiting":</b> tap "Send location now" again, wait a minute, and come back. If OwnTracks shows an error with 401, ask for a new invite link.</p>
+<p><b>Your spot stops updating:</b> open OwnTracks. Then check that Location is set to Always and that Low Power Mode is off.</p></details>
 <details><summary>Older iPhone, or don't want the app?</summary>
 <div id="quick" hidden><ol>
 <li>Copy your personal key.<br><button class="main copy" data-what="key" type="button">Copy my key</button></li>
