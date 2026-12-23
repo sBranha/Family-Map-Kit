@@ -66,8 +66,18 @@ function draw() {
     m.dot.bindPopup(el('div', {}, el('b', { textContent: p.name }), el('br'), `${clock(p.last.at)} (${ago(p.last.at)})`, el('br'), go));
   }
   for (const id of Object.keys(markers)) if (!live.has(id)) { markers[id].dot.remove(); markers[id].ring.remove(); delete markers[id]; }
-  const pts = people.filter((p) => p.last).map((p) => [p.last.lat, p.last.lon]);
-  if (!fitted && pts.length) { map.fitBounds(pts, { padding: [60, 60], maxZoom: 15 }); fitted = true; }
+}
+/** Opens close in: on the family if anyone has checked in, otherwise on the houses, otherwise where you last looked. */
+function frame(houses) {
+  if (fitted) return;
+  const at = people.filter((p) => p.last).map((p) => [p.last.lat, p.last.lon]);
+  const pts = at.length ? at : houses.map((h) => [h.lat, h.lon]);
+  if (!pts.length) return;
+  map.fitBounds(pts, { padding: [70, 70], maxZoom: 17 }); fitted = true;
+}
+function startView() {
+  try { const v = JSON.parse(localStorage.getItem('view')); if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) return [[v[0], v[1]], v[2]]; } catch { /* first visit */ }
+  return [[39, -96], 4];
 }
 
 /** Second tap within 5 seconds does it. */
@@ -173,9 +183,9 @@ async function load() {
   if ($('app').hidden) {
     $('login').hidden = true; $('setup').hidden = true; $('app').hidden = false;
     if (!map) {
-      map = L.map('map', { maxZoom: 21 }).setView([34.2, -86.3], 9);
+      map = L.map('map', { maxZoom: 21 }).setView(...startView());
       layers = { map: streets() };
-      map.on('moveend', () => { clearTimeout(credits.t); credits.t = setTimeout(credits, 600); });
+      map.on('moveend', () => { const c = map.getCenter(); try { localStorage.setItem('view', JSON.stringify([c.lat, c.lng, map.getZoom()])); } catch { /* fine */ } clearTimeout(credits.t); credits.t = setTimeout(credits, 600); });
       show(layers.map);
       map.on('click', (e) => { if (role === 'admin' && $('places').open) pick(e.latlng.lat, e.latlng.lng); });
     }
@@ -183,7 +193,7 @@ async function load() {
     useKey(d.mapKey).catch((e) => { $('status').textContent = role === 'admin' ? e.message : 'Showing the backup map.'; });
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
-  draw(); drawHouses(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
+  draw(); drawHouses(d.houses ?? []); frame(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
   if (!/^(Google|Couldn't reach Google|Showing)/.test($('status').textContent)) $('status').textContent = `Updated ${clock(Date.now())}`;
 }
 /** A crisp drawn map. Phones too old for it get the plain picture version. */
