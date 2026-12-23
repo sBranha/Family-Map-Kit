@@ -165,26 +165,54 @@ async function load() {
   if ($('app').hidden) {
     $('login').hidden = true; $('setup').hidden = true; $('app').hidden = false;
     if (!map) {
-      map = L.map('map').setView([34.2, -86.3], 9);
-      layers = {
-        map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
-        // Free U.S. government aerial photos. The sharpest set is zoom 16; closer than that is the same photo enlarged.
-        sat: L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Photos: U.S. Geological Survey' }),
-      };
-      let sat = false; try { sat = localStorage.getItem('sat') === '1'; } catch { /* fine */ }
-      flip(sat);
+      map = L.map('map', { maxZoom: 20 }).setView([34.2, -86.3], 9);
+      layers = { map: streets() };
+      layers.map.addTo(map);
       map.on('click', (e) => { if (role === 'admin' && $('places').open) pick(e.latlng.lat, e.latlng.lng); });
     }
+    let sat = false; try { sat = localStorage.getItem('sat') === '1'; } catch { /* fine */ }
+    useKey(d.mapKey); if (sat && layers.sat) flip(true);
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
   draw(); if (role === 'admin') { drawManage(); drawPlaces(); }
   $('status').textContent = `Updated ${clock(Date.now())}`;
 }
+/** A crisp drawn map. Phones too old for it get the plain picture version. */
+function streets() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) throw 0;
+    maplibregl.setWorkerUrl('/maplibre/maplibre-gl-csp-worker.js');
+    return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+  } catch { return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }); }
+}
+const photoUrl = (key) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(key)}`;
+let mapKey = null;
+function useKey(key) {
+  if (key === mapKey) return;
+  if (layers.sat && map.hasLayer(layers.sat)) flip(false);
+  mapKey = key; $('sat').hidden = !key; layers.sat = null;
+  if (!key) return;
+  layers.sat = L.layerGroup([
+    L.tileLayer(photoUrl(key), { maxZoom: 20, maxNativeZoom: 19, attribution: 'Powered by <a href="https://www.esri.com">Esri</a>. Photos: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }),
+    L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=${encodeURIComponent(key)}`, { tileSize: 512, zoomOffset: -1, maxZoom: 20, zIndex: 2 }),
+  ]);
+}
 function flip(sat) {
-  layers[sat ? 'map' : 'sat'].remove(); layers[sat ? 'sat' : 'map'].addTo(map);
+  if (sat && !layers.sat) return;
+  layers[sat ? 'map' : 'sat']?.remove(); layers[sat ? 'sat' : 'map'].addTo(map);
   $('sat').textContent = sat ? 'Street map' : 'Satellite'; $('sat').setAttribute('aria-pressed', sat);
   try { localStorage.setItem('sat', sat ? '1' : '0'); } catch { /* fine */ }
 }
+$('keyForm').onsubmit = async (e) => {
+  e.preventDefault(); const b = e.submitter, key = $('mapKey').value.trim(); if (b) b.disabled = true; $('keyMsg').textContent = 'Checking…';
+  try {
+    if (key) await new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = () => no(new Error("That key didn't load a photo. Make sure Basemaps is turned on for it, then try again.")); i.src = photoUrl(key).replace('{z}/{y}/{x}', '10/408/266'); });
+    await api('/api/places', 'PUT', { mapKey: key }); $('mapKey').value = ''; useKey(key || null); if (key) flip(true);
+    $('keyMsg').textContent = key ? 'Saved. Sharp satellite is on for everyone.' : 'Satellite is off.';
+  } catch (x) { $('keyMsg').textContent = x.message; }
+  if (b) b.disabled = false;
+};
 $('sat').onclick = () => flip($('sat').getAttribute('aria-pressed') !== 'true');
 const tryLoad = async () => { try { await load(); } catch (e) { $('status').textContent = e.message; } };
 // Quietly refreshes once a minute while someone is actually looking.

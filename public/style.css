@@ -9,10 +9,10 @@ button,.btn{font:inherit;font-weight:600;min-height:44px;padding:.5rem 1rem;bord
 button:disabled{opacity:.55}:focus-visible{outline:3px solid #3b82c4;outline-offset:2px}
 input{font:inherit;width:100%;min-height:46px;padding:.5rem .75rem;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.gate{max-width:23rem;margin:12vh auto 0;padding:1.25rem}.gate label,#places label,#pwForm label{display:block;margin:.8rem 0 .3rem}.gate .main{width:100%;margin-top:.75rem}#setup{margin-top:4vh}
+.gate{max-width:23rem;margin:12vh auto 0;padding:1.25rem}.gate label,#places label,#pwForm label,#keyForm label{display:block;margin:.8rem 0 .3rem}.gate .main{width:100%;margin-top:.75rem}#setup{margin-top:4vh}
 .gate .check{display:flex;gap:.6rem;align-items:center;min-height:44px}.check input{width:22px;min-height:22px}a{color:var(--link)}
 select{font:inherit;width:100%;min-height:46px;padding:.5rem;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
-#placeForm{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm .main,#pwForm .main{margin-top:.75rem}.picked{font-weight:600}
+#placeForm{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm .main,#pwForm .main,#keyForm .main{margin-top:.75rem}.picked{font-weight:600}
 #app{height:100dvh;display:grid;grid-template-columns:22rem 1fr}
 #side{overflow:auto;border-right:1px solid var(--line);padding:1rem;background:var(--paper)}#mapWrap{position:relative;min-height:0}#sat{position:absolute;z-index:5;top:10px;right:10px;background:#fff;color:#22302b;border-color:#8a948e}
 #map{height:100%;background:#dfe4de;z-index:0}

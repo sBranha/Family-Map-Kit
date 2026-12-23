@@ -91,7 +91,7 @@ test('family can look but not change anything', async () => {
   const a = await signIn(), f = await signIn('family-pass-1'), mom = await add(a, 'Mom');
   const view = await (await people.GET(req('GET', null, { cookie: f }))).json();
   assert.equal(view.role, 'family'); assert.equal(view.people.length, 1); assert.equal(view.places, undefined);
-  for (const [m, x, b] of [['POST', people, { name: 'X' }], ['PUT', people, { id: mom.id }], ['DELETE', people, { id: mom.id }], ['POST', places, { name: 'H', lat: 1, lon: 1, radius: 100 }], ['DELETE', places, { id: 'x' }], ['GET', notify], ['DELETE', notify, { endpoint: 'x' }], ['PUT', login, { family: 'something-else' }]])
+  for (const [m, x, b] of [['POST', people, { name: 'X' }], ['PUT', people, { id: mom.id }], ['DELETE', people, { id: mom.id }], ['POST', places, { name: 'H', lat: 1, lon: 1, radius: 100 }], ['DELETE', places, { id: 'x' }], ['PUT', places, { mapKey: 'A'.repeat(30) }], ['GET', notify], ['DELETE', notify, { endpoint: 'x' }], ['PUT', login, { family: 'something-else' }]])
     assert.equal((await x[m](req(m, b, { cookie: f }))).status, 403, m);
   assert.equal((await people.GET(req('GET', null, { cookie: f.replace('family.', 'admin.') }))).status, 401);
 });
@@ -152,4 +152,11 @@ test('a map saved by the first version still opens', async () => {
   const f = await signIn('the-old-family-one');
   assert.equal((await (await people.GET(req('GET', null, { cookie: f }))).json()).role, 'family');
   delete process.env.FAMILY_PASSWORD_HASH;
+});
+
+test('satellite key: admin sets it, everyone signed in can use it', async () => {
+  reset(); const a = await signIn(), f = await signIn('family-pass-1');
+  assert.equal((await places.PUT(req('PUT', { mapKey: 'bad key<script>' }, { cookie: a }))).status, 400);
+  assert.equal((await places.PUT(req('PUT', { mapKey: 'AAPT' + 'a'.repeat(80) }, { cookie: a }))).status, 200);
+  assert.match((await (await people.GET(req('GET', null, { cookie: f }))).json()).mapKey, /^AAPT/);
 });

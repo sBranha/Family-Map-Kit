@@ -6,7 +6,7 @@ export const GET = wrap(async (request) => {
   hasCookie(request);
   const state = await read(), role = requireRole(request, state, 'admin', 'family', 'setup');
   if (role === 'setup') return json({ ok: true, role });
-  const out = { ok: true, role, now: Date.now(), people: publicPeople(state) };
+  const out = { ok: true, role, now: Date.now(), people: publicPeople(state), mapKey: state.mapKey ?? null };
   if (role === 'admin') out.places = Object.entries(state.places).map(([id, p]) => ({ id, ...p }));
   return json(out);
 });

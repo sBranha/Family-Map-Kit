@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Family Map</title><meta name="robots" content="noindex"><meta name="theme-color" content="#8f3324">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="stylesheet" href="/leaflet/leaflet.css"><link rel="stylesheet" href="/style.css"></head><body>
+<link rel="stylesheet" href="/leaflet/leaflet.css"><link rel="stylesheet" href="/maplibre/maplibre-gl.css"><link rel="stylesheet" href="/style.css"></head><body>
 <form id="login" class="gate" hidden><h1>Family Map</h1><p class="soft">Just for us. Type your password.</p>
 <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
 <button class="main">Open the map</button><p id="loginMsg" class="bad" role="alert"></p>
@@ -30,6 +30,12 @@
 <label for="plSize">Size</label><select id="plSize"><option value="150">House or store (500 ft)</option><option value="250">Church or school (800 ft)</option><option value="800">Neighborhood (half a mile)</option><option value="2500">Small town (a mile and a half)</option></select>
 <p id="plSpot">Tap the spot on the map.</p><div id="plWho" class="row"></div>
 <button class="main">Save place</button><p id="plMsg" class="bad" role="alert"></p></form></details>
+<details id="satSetup"><summary>Sharp satellite photos</summary>
+<p>These come from Esri. You need a free account with them, and the free amount is far more than one family uses.</p>
+<ol><li><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">Make a free ArcGIS Location Platform account</a>.</li>
+<li>In your account, make an API key. Under Location services, turn on <b>Basemaps</b>. Pick the longest expiration date it allows.</li>
+<li>Copy the key and paste it here.</li></ol>
+<form id="keyForm"><label for="mapKey">Map key</label><input id="mapKey" type="text" autocomplete="off" spellcheck="false"><button class="main">Save</button><p id="keyMsg" role="status"></p></form></details>
 <details><summary>Change passwords</summary><form id="pwForm">
 <label for="cur">Current admin password</label><input id="cur" type="password" autocomplete="current-password" required>
 <label for="newFam">New family password</label><input id="newFam" type="password" autocomplete="off" minlength="10">
@@ -40,5 +46,5 @@
 <p>Android phones with the app check in when they move. iPhones check in when their Shortcut runs.</p>
 <p>So an old time usually means that person hasn't moved, or their phone is off or has no signal.</p>
 <p>Only the last spot is kept. There is no trail of where anyone has been.</p></details>
-<p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false">Satellite</button></div></div>
-<script src="/leaflet/leaflet.js"></script><script type="module" src="/app.js"></script></body></html>
+<p><button id="out">Sign out</button></p></section><div id="mapWrap"><div id="map" aria-label="Map of everyone's last spot"></div><button id="sat" type="button" aria-pressed="false" hidden>Satellite</button></div></div>
+<script src="/leaflet/leaflet.js"></script><script src="/maplibre/maplibre-gl-csp.js"></script><script src="/maplibre/leaflet-maplibre-gl.js"></script><script type="module" src="/app.js"></script></body></html>
