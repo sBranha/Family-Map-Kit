@@ -15,7 +15,7 @@ A private map of where your family was last. Each family runs its own copy, on i
 
 **Android:** open the invite link, install the app, tap **Connect the app**, and set location to **Allow all the time**.
 
-**iPhone:** open the invite link and follow the steps to make a small shortcut. Add an automation for arriving and leaving so it sends by itself.
+**iPhone:** open the invite link in Safari and follow the steps for the free OwnTracks app. One button fills in its settings, and it checks in by itself.
 
 ## Good to know
 

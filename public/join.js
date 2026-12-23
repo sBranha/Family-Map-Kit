@@ -19,6 +19,15 @@ $('now').onclick = () => {
   navigator.geolocation.getCurrentPosition(async (p) => { try { done((await call('POST', { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, via: 'web' })).message); } catch (e) { done(e.message); } },
     (e) => done(e.code === 1 ? "Location is turned off for this browser. Allow it in your phone's settings, then try again." : "Couldn't get your location. Try again outside or near a window."), { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
 };
+// OwnTracks fills in its own settings from this link.
+const settings = (name) => ({ _type: 'configuration', mode: 3, url: `${location.origin}/api/owntracks`, auth: true, usePassword: true, username: 'family', password: key, deviceId: 'iphone', tid: name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'ME',
+  monitoring: 1, locatorDisplacement: 200, locatorInterval: 300, cmd: false, allowRemoteLocation: false, ranging: false, extendedData: false });
+let seenAt = 0;
+const checkSeen = async () => {
+  if (document.hidden || android || $('ok').hidden) return;
+  try { const { last } = await call('GET'); if (last?.via === 'owntracks') { seenAt = last.at; $('otSeen').textContent = `It worked. Last check-in: ${new Date(last.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.`; } } catch { /* try again shortly */ }
+};
+document.addEventListener('visibilitychange', checkSeen); setInterval(() => { if (!seenAt) checkSeen(); }, 15000);
 $('open').href = `familymap://join?site=${encodeURIComponent(location.origin)}&key=${encodeURIComponent(key)}`;
 const who = key.slice(3, 11); let now = null;
 const mine = (photo) => {
@@ -36,7 +45,8 @@ const photoOnly = new URLSearchParams(location.search).has('photo');   // opened
 (async () => {
   if (!key) { $('msg').textContent = 'This link is missing its key. Ask for your invite link again.'; return; }
   try {
-    const me = await call('GET'); $('hi').textContent = `Hi, ${me.name}`; mine(me.photo); $('msg').textContent = photoOnly ? '' : "Let's put you on the family map."; $('ok').hidden = false; show();
+    const me = await call('GET'); $('hi').textContent = `Hi, ${me.name}`; mine(me.photo); $('ot').href = `owntracks:///config?inline=${encodeURIComponent(btoa(JSON.stringify(settings(me.name))))}`; $('msg').textContent = photoOnly ? '' : "Let's put you on the family map."; $('ok').hidden = false; show();
+    if (!photoOnly) checkSeen();
     if (photoOnly) { for (const x of document.querySelectorAll('.setup, #iphone, #android')) x.hidden = true; return; }
     const has = await fetch('/family-check-in.shortcut', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
     $(has ? 'quick' : 'hand').hidden = false;

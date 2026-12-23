@@ -18,7 +18,7 @@ export const POST = wrap(async (request) => {
 });
 export const GET = wrap(async (request) => {
   const { person } = personByKey(await read(), keyOf(request));
-  return json({ ok: true, name: person.name, photo: person.photo ?? null, last: person.last && { at: person.last.at } });
+  return json({ ok: true, name: person.name, photo: person.photo ?? null, last: person.last && { at: person.last.at, via: person.last.via } });
 });
 /** Your own photo, and nobody else's. */
 export const PUT = wrap(async (request) => {

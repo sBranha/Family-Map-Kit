@@ -2,9 +2,19 @@
 <title>Join the Family Map</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"></head>
 <body><main class="page"><h1 id="hi">Family Map</h1><p id="msg" role="status">Checking your invite…</p>
 <div id="ok" hidden>
-<div class="box setup"><h2>What gets shared</h2><p>Your last location, the time, and your battery level if your phone sends it. Anyone with the family password can see it. The family map keeps only your last spot.</p><p>The Android app also keeps a trail of where the phone has been, under "Where I've been." It stays on that phone and never goes on the map, but anyone who can open the phone can look at it. You can turn it off or erase it there.</p><p>The person who runs the map can also get an alert when you get to or leave places they've picked, like home.</p><p>You can stop any time: delete the shortcut or app. The person who runs the map can take you off it.</p></div>
+<div class="box setup"><h2>What gets shared</h2><p>Your last location, the time, and your battery level if your phone sends it. Anyone with the family password can see it. The family map keeps only your last spot.</p><p>The Android app also keeps a trail of where the phone has been, under "Where I've been." It stays on that phone and never goes on the map, but anyone who can open the phone can look at it. You can turn it off or erase it there.</p><p>The person who runs the map can also get an alert when you get to or leave places they've picked, like home.</p><p>You can stop any time: delete the app or shortcut. The person who runs the map can take you off it.</p></div>
 <div class="box" id="myPhoto"><h2>Your photo</h2><p id="picNow">It shows on the map in place of your first letter.</p><div class="row"><button id="picAdd" type="button">Add my photo</button><button id="picFix" type="button" hidden>Adjust</button><button id="picOff" type="button" hidden>Take it off</button></div><input id="pic" type="file" accept="image/*" hidden><p id="picMsg" role="status"></p></div>
 <section id="iphone"><h2>iPhone setup</h2>
+<p>This uses a free app called <b>OwnTracks</b>. It checks in by itself when you go somewhere, and it's easy on the battery. It takes about five minutes, one time.</p><ol>
+<li><a class="btn" href="https://apps.apple.com/us/app/owntracks/id692424691" target="_blank" rel="noopener">Get OwnTracks</a><br><span class="small soft">Free in the App Store. It needs iOS 18.6 or newer.</span></li>
+<li>Open it. When it asks for your location, tap <b>Allow While Using App</b>. If it asks again, tap <b>Change to Always Allow</b>.</li>
+<li>Let it take setup from this page. In OwnTracks, tap the <b>i</b> at the top left, then <b>Settings</b>, then <b>Remote Control</b>. Turn on <b>Allow external configuration</b> and say yes.</li>
+<li>Come back here and tap this. When OwnTracks shows the changes, tap <b>OK</b>.<br><a id="ot" class="btn main">Set it up for me</a></li>
+<li>In OwnTracks, go to the <b>Map</b>. Tap the share button at the top right, then <b>Send location now</b>.</li>
+<li>Come back here to see if it worked.<br><b id="otSeen" role="status">Waiting for your first check-in…</b></li>
+<li>Last thing: open the iPhone's <b>Settings</b>, then <b>Apps</b>, <b>OwnTracks</b>, <b>Location</b>. Pick <b>Always</b> and turn on <b>Precise Location</b>.</li></ol>
+<p>Now turn <b>Allow external configuration</b> back off, so nothing else can change it. Don't swipe OwnTracks closed. It has to stay open in the background.</p>
+<details><summary>Older iPhone, or don't want the app?</summary>
 <div id="quick" hidden><ol>
 <li>Copy your personal key.<br><button class="main copy" data-what="key" type="button">Copy my key</button></li>
 <li><a class="btn" href="/family-check-in.shortcut">Get the shortcut</a></li>
@@ -19,7 +29,7 @@
 <li>Add one more. Type <b>lon</b> on the left. On the right, choose <b>Current Location</b>, then tap it and pick <b>Longitude</b>.</li></ol></div>
 <p>Now run it once. Allow location, and allow it to send to this site. It worked if it says "Sent."</p>
 <p>After that, tap it any time or say "Hey Siri, Family Check-In."</p>
-<details><summary>Make it send by itself</summary><p>In Shortcuts, open <b>Automation</b>, tap <b>+</b>, and pick <b>Arrive</b>, <b>Leave</b> or <b>CarPlay</b>. Choose <b>Run Immediately</b>, then pick Family Check-In. Add one for each place you want, like home, work and school.</p></details></section>
+<details><summary>Make it send by itself</summary><p>In Shortcuts, open <b>Automation</b>, tap <b>+</b>, and pick <b>Arrive</b>, <b>Leave</b> or <b>CarPlay</b>. Choose <b>Run Immediately</b>, then pick Family Check-In. Add one for each place you want, like home, work and school.</p></details></details></section>
 <section id="android"><h2>Android setup</h2><ol><li><a class="btn" href="/family-map.apk">Download the app</a><br><span class="small soft">Already have it? Download it again to get the newest version.</span><br><span class="small soft">Your phone will ask you to allow installing from your browser. That's expected for an app that isn't in the Play Store.</span></li>
 <li>Once it's installed, come back here.<br><a id="open" class="btn main">Connect the app</a></li></ol></section>
 <div class="box setup"><h2>Send my spot right now</h2><p>Works on any phone, no setup.</p><div class="row"><button id="now" type="button">Send my spot</button></div><p id="sent" role="status"></p></div>

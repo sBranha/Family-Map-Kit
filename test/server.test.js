@@ -225,3 +225,20 @@ test('everyone can set their own photo with their own key, and only their own', 
   assert.equal((await (await checkin.GET(req('GET', null, { authorization: `Bearer ${a.key}` }))).json()).photo, pic);
   assert.equal((await put(a.key, { photo: '' })).status, 200); assert.ok(!JSON.parse(mem).people[a.id].photo);
 });
+
+test('OwnTracks on iPhones: own key, late spots in order, and nothing noisy', async () => {
+  reset(); const ot = await import('../api/owntracks.js'), c = await signIn(), a = await add(c, 'Mom'), now = Math.floor(Date.now() / 1000);
+  const go = (o, key = a.key) => ot.POST(new Request('https://x.test/api/owntracks', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Basic ' + Buffer.from(`family:${key}`).toString('base64') }, body: o === '' ? '' : JSON.stringify(o) }));
+  const loc = (ago, lat, more) => ({ _type: 'location', lat, lon: -86.3, acc: 12, batt: 77, tst: now - ago, tid: 'MO', ...more });
+  const last = () => JSON.parse(mem).people[a.id].last;
+  assert.equal((await go(loc(0, 34.1), 'nope')).status, 401); assert.equal((await go(loc(0, 34.1), a.key.slice(0, -1) + (a.key.endsWith('A') ? 'B' : 'A'))).status, 401);
+  for (const o of ['', { _type: 'lwt', tst: now }, { _type: 'transition' }]) { const r = await go(o); assert.equal(r.status, 200); assert.deepEqual(await r.json(), []); }
+  assert.equal(last(), null);
+  // no signal for a while: four saved-up spots arrive at once, oldest first
+  for (const [ago, lat] of [[3600, 34.1], [2400, 34.2], [1200, 34.3], [60, 34.4]]) assert.deepEqual(await (await go(loc(ago, lat))).json(), []);
+  assert.deepEqual([last().lat, last().battery, last().via, last().at], [34.4, 77, 'owntracks', (now - 60) * 1000]);
+  await go(loc(900, 34.25)); assert.equal(last().lat, 34.4);                       // older than what we have
+  await go(loc(30, 34.45)); assert.equal(last().lat, 34.4);                        // too soon after the last one
+  await go(loc(30, 34.45, { t: 'u' })); assert.equal(last().lat, 34.45);           // sent by hand
+  await go(loc(3 * 86400, 35)); await go(loc(-7200, 35)); assert.equal(last().lat, 34.45);
+});

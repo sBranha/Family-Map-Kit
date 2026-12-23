@@ -188,6 +188,9 @@ $('placeForm').onsubmit = async (e) => {
   if (b) b.disabled = false;
 };
 const iphone = /iphone|ipad/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const droid = /android/i.test(navigator.userAgent);
+const how = (which) => { $('howAndroid').hidden = which !== 'android'; $('howIphone').hidden = which !== 'iphone'; for (const b of $('pickPhone').children) b.setAttribute('aria-pressed', b.dataset.phone === which); };
+$('pickPhone').hidden = droid || iphone; how(droid ? 'android' : iphone ? 'iphone' : ''); for (const b of $('pickPhone').children) b.onclick = () => how(b.dataset.phone);
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const current = async () => canPush ? (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription() : null;
 async function alertState() {
