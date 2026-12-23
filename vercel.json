@@ -60,5 +60,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/family-map.apk",
+      "destination": "/family-map-1.1.3.apk"
+    }
   ]
 }
