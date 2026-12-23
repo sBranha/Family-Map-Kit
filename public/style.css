@@ -10,7 +10,7 @@ button:disabled{opacity:.55}:focus-visible{outline:3px solid #3b82c4;outline-off
 input{font:inherit;width:100%;min-height:46px;padding:.5rem .75rem;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
 .gate{max-width:23rem;margin:12vh auto 0;padding:1.25rem}.gate label,#places label,#pwForm label,#keyForm label{display:block;margin:.8rem 0 .3rem}.gate .main{width:100%;margin-top:.75rem}#setup{margin-top:4vh}
-.gate .check{display:flex;gap:.6rem;align-items:center;min-height:44px}.check input{width:22px;min-height:22px}a{color:var(--link)}
+.gate .check,#places .check{display:flex;gap:.6rem;align-items:center;min-height:44px}.check input{width:22px;min-height:22px}a{color:var(--link)}
 select{font:inherit;width:100%;min-height:46px;padding:.5rem;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
 #placeForm{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}#placeForm .main,#pwForm .main,#keyForm .main{margin-top:.75rem}.picked{font-weight:600}
 #app{height:100dvh;display:grid;grid-template-columns:22rem 1fr}
@@ -32,3 +32,5 @@ details{border-top:1px solid var(--line);padding:.75rem 0}summary{cursor:pointer
 @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:46dvh 1fr}#mapWrap{order:-1}#side{border-right:0;border-top:1px solid var(--line)}}
 .page>h2,.page section>h2{margin-top:1.6rem}
 .gmaps{font:500 15px/1 Roboto,"Segoe UI",Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;margin:0 0 8px 12px!important;pointer-events:none}.gmaps.plain{color:#5e5e5e;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.house{display:grid;place-items:center;width:34px;height:34px}.house svg{width:34px;height:34px;filter:drop-shadow(0 1px 2px #0008)}
+.housetag{background:none;border:0;box-shadow:none;color:#22302b;font:700 14px/1.1 "Segoe UI",Roboto,Arial,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.housetag:before{display:none}

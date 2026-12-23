@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], draft = null, layers;
+let map, markers = {}, people = [], skew = 0, fitted = false, lastTouch = Date.now(), timer, role, places = [], rings = [], homes = [], draft = null, layers;
 
 async function api(path, method = 'GET', body) {
   let r;
@@ -15,7 +15,7 @@ function showLogin() {
   clearInterval(timer); role = null; people = []; places = []; fitted = false;
   for (const id of ['app', 'setup', 'invite', 'admin']) $(id).hidden = true;
   for (const id of ['list', 'manage', 'placeList', 'plWho']) $(id).replaceChildren();
-  for (const m of Object.values(markers)) { m.dot.remove(); m.ring.remove(); } markers = {}; drawPlaces(); clearDraft();
+  for (const m of Object.values(markers)) { m.dot.remove(); m.ring.remove(); } markers = {}; drawPlaces(); drawHouses([]); clearDraft();
   $('login').hidden = false; $('pw').focus();
 }
 
@@ -88,6 +88,14 @@ function drawManage() {
   }));
 }
 
+// ---- houses, for everybody ----
+const HOUSE = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 2 16h4v14h22V16h4z" fill="#8f3324" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M14 30v-8h6v8z" fill="#fff"/></svg>';
+function drawHouses(list) {
+  homes.forEach((h) => h.remove());
+  homes = map ? list.map((h) => L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'house', html: HOUSE, iconSize: [34, 34], iconAnchor: [17, 17] }), interactive: false, keyboard: false, zIndexOffset: -1000 })
+    .bindTooltip(el('span', { textContent: h.name }), { permanent: true, direction: 'top', offset: [0, -16], className: 'housetag' }).addTo(map)) : [];
+}
+
 // ---- places and alerts ----
 function drawPlaces() {
   rings.forEach((r) => r.remove());
@@ -115,7 +123,7 @@ $('placeForm').onsubmit = async (e) => {
   e.preventDefault(); const b = e.submitter; $('plMsg').textContent = '';
   if (!draft) { $('plMsg').textContent = 'Tap the spot on the map first.'; return; }
   if (b) b.disabled = true;
-  try { const at = draft.getLatLng().wrap(); await api('/api/places', 'POST', { name: $('plName').value, lat: at.lat, lon: at.lng, radius: Number($('plSize').value) }); $('plName').value = ''; clearDraft(); await load(); } catch (x) { $('plMsg').textContent = x.message; }
+  try { const at = draft.getLatLng().wrap(); await api('/api/places', 'POST', { name: $('plName').value, lat: at.lat, lon: at.lng, radius: Number($('plSize').value), house: $('plHouse').checked }); $('plName').value = ''; clearDraft(); await load(); } catch (x) { $('plMsg').textContent = x.message; }
   if (b) b.disabled = false;
 };
 const iphone = /iphone|ipad/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
@@ -175,7 +183,7 @@ async function load() {
     useKey(d.mapKey).catch((e) => { $('status').textContent = role === 'admin' ? e.message : 'Showing the backup map.'; });
     map.invalidateSize(); clearInterval(timer); timer = setInterval(tick, 60000);
   }
-  draw(); if (role === 'admin') { drawManage(); drawPlaces(); }
+  draw(); drawHouses(d.houses ?? []); if (role === 'admin') { drawManage(); drawPlaces(); }
   if (!/^(Google|Couldn't reach Google|Showing)/.test($('status').textContent)) $('status').textContent = `Updated ${clock(Date.now())}`;
 }
 /** A crisp drawn map. Phones too old for it get the plain picture version. */

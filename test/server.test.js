@@ -160,3 +160,11 @@ test('satellite key: admin sets it, everyone signed in can use it', async () => 
   assert.equal((await places.PUT(req('PUT', { mapKey: 'AIza' + 'a'.repeat(35) }, { cookie: a }))).status, 200);
   assert.match((await (await people.GET(req('GET', null, { cookie: f }))).json()).mapKey, /^AIza/);
 });
+
+test('houses show for everyone, plain alert places do not', async () => {
+  reset(); const a = await signIn(), f = await signIn('family-pass-1');
+  await places.POST(req('POST', { name: 'Home', lat: 34.1, lon: -86.3, radius: 150, house: true }, { cookie: a }));
+  await places.POST(req('POST', { name: 'School', lat: 34.2, lon: -86.3, radius: 150 }, { cookie: a }));
+  const v = await (await people.GET(req('GET', null, { cookie: f }))).json();
+  assert.deepEqual(v.houses.map((h) => h.name), ['Home']); assert.equal(v.places, undefined);
+});
