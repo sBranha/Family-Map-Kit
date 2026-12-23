@@ -22,6 +22,9 @@
 <details id="people"><summary>Add or remove people</summary>
 <form id="addForm"><p><label for="newName">Name</label></p><div class="row"><input id="newName" maxlength="30" autocomplete="off" required style="flex:1 1 10rem;width:auto"><button class="main">Add</button></div></form>
 <p id="addMsg" class="bad" role="alert"></p><div id="manage"></div></details>
+<details id="steps"><summary>Phone setup steps, Android and iPhone</summary>
+<p>These are the same steps people see on their invite page, so you can follow along and help. The buttons that connect a phone are only on that person's own page.</p>
+<details class="phone"><summary>Android</summary><div id="stepsAndroid"></div></details><details class="phone"><summary>iPhone</summary><div id="stepsIphone"></div></details><p id="stepsMsg" class="bad" role="alert"></p></details>
 <details id="places"><summary>Places and alerts</summary>
 <p>Get an alert on this device when someone gets to or leaves a place.</p>
 <p><button id="alerts" type="button">Turn on alerts here</button></p><p id="alertMsg" role="status"></p>

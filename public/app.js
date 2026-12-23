@@ -217,6 +217,21 @@ $('placeForm').onsubmit = async (e) => {
   if (b) b.disabled = false;
 };
 const iphone = /iphone|ipad/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+// The admin gets both phones' full steps, taken from the invite page so there is only one copy to keep right.
+$('steps').ontoggle = async () => {
+  if (!$('steps').open || $('stepsIphone').childElementCount) return;
+  try {
+    $('stepsMsg').textContent = ''; const r = await fetch('/join'); if (!r.ok) throw 0;
+    const page = new DOMParser().parseFromString(await r.text(), 'text/html');
+    page.getElementById('quick')?.remove(); page.getElementById('hand')?.removeAttribute('hidden');
+    for (const b of page.querySelectorAll('#ot, #open, .copy')) b.replaceWith(el('b', { className: 'theirs', textContent: `"${b.textContent.trim()}" button, on their page` }));
+    page.getElementById('otSeen').textContent = 'It says "It worked" and shows the time.';
+    for (const [from, to] of [['android', 'stepsAndroid'], ['iphone', 'stepsIphone']]) {
+      const s = page.getElementById(from); s.querySelector('h2')?.remove(); for (const x of s.querySelectorAll('[id]')) x.removeAttribute('id');
+      $(to).replaceChildren(...[...s.childNodes].map((n) => document.importNode(n, true)));
+    }
+  } catch { $('stepsMsg').textContent = "Couldn't load the steps. Close this and open it again."; }
+};
 const droid = /android/i.test(navigator.userAgent);
 const how = (which) => { $('howAndroid').hidden = which !== 'android'; $('howIphone').hidden = which !== 'iphone'; for (const b of $('pickPhone').children) b.setAttribute('aria-pressed', b.dataset.phone === which); };
 $('pickPhone').hidden = droid || iphone; how(droid ? 'android' : iphone ? 'iphone' : ''); for (const b of $('pickPhone').children) b.onclick = () => how(b.dataset.phone);

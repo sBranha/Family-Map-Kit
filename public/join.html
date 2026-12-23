@@ -17,12 +17,12 @@
 <li>On the OwnTracks <b>Map</b> screen, tap the <b>i</b> at the top left. Then tap <b>Settings</b>.</li>
 <li>Scroll all the way down to <b>Remote Control</b>. Tap the small <b>i in a circle</b> at the right end of that line. Tapping the words does nothing.</li>
 <li>Turn on the first switch, <b>Allow external configuration</b>. When it warns you, tap <b>Continue</b>. Leave the other switches alone.</li>
-<li>Come back to this page and tap this button. If it asks to open OwnTracks, say yes. OwnTracks shows a list of changes. Tap <b>Continue</b>.<br><a id="ot" class="btn main">Set it up for me</a></li>
+<li>Come back to this page. It's in Safari, the blue compass. Tap this button. If it asks to open OwnTracks, tap <b>Open</b>. OwnTracks shows a list of changes. Tap <b>Continue</b>. If it says "No changes," it's already set up.<br><a id="ot" class="btn main">Set it up for me</a></li>
 <li>In OwnTracks, tap <b>Map</b> at the bottom. Tap the share button at the top right (a box with an arrow pointing up), then <b>Send location now</b>.</li>
 <li>Come back here to see if it worked.<br><b id="otSeen" role="status">Waiting for your first check-in…</b></li>
-<li>Open the iPhone's own <b>Settings</b> app, then <b>Apps</b>, <b>OwnTracks</b>, <b>Location</b>. Pick <b>Always</b> and turn on <b>Precise Location</b>.</li>
-<li>Go back to that switch in OwnTracks and turn <b>Allow external configuration</b> off, so nothing else can change your settings.</li></ol>
-<p><b>Don't swipe OwnTracks closed.</b> It has to stay open in the background. If you restart the phone, open it once.</p>
+<li>Go to the home screen and open the iPhone's own <b>Settings</b>, the gray gear. Scroll all the way down and tap <b>Apps</b>, then <b>OwnTracks</b>, <b>Location</b>. Pick <b>Always</b> and turn on <b>Precise Location</b>.</li>
+<li>Go back to that switch in OwnTracks (<b>i</b>, <b>Settings</b>, then the <b>i in a circle</b> by Remote Control) and turn <b>Allow external configuration</b> off, so nothing else can change your settings.</li></ol>
+<p><b>You can go to the home screen and use the phone like normal.</b> OwnTracks keeps working by itself. Just don't flick it off the top of the screen in the list of open apps, because that shuts it off. If you restart the phone, open it once.</p>
 <details><summary>Something not working?</summary>
 <p><b>"URI or file configuration not allowed":</b> the switch in step 5 is still off. Turn it on, tap Continue on the warning, then tap "Set it up for me" again.</p>
 <p><b>"Set it up for me" does nothing:</b> make sure OwnTracks is installed and this page is open in Safari, not inside Facebook or another app.</p>
@@ -44,7 +44,18 @@
 <p>Now run it once. Allow location, and allow it to send to this site. It worked if it says "Sent."</p>
 <p>After that, tap it any time or say "Hey Siri, Family Check-In."</p>
 <details><summary>Make it send by itself</summary><p>In Shortcuts, open <b>Automation</b>, tap <b>+</b>, and pick <b>Arrive</b>, <b>Leave</b> or <b>CarPlay</b>. Choose <b>Run Immediately</b>, then pick Family Check-In. Add one for each place you want, like home, work and school.</p></details></details></section>
-<section id="android"><h2>Android setup</h2><ol><li><a class="btn" href="/family-map-1.1.3.apk">Download the app (1.1.3)</a><br><span class="small soft">Already have it? Download it again to get the newest version.</span><br><span class="small soft">Your phone will ask you to allow installing from your browser. That's expected for an app that isn't in the Play Store.</span></li>
-<li>Once it's installed, come back here.<br><a id="open" class="btn main">Connect the app</a></li></ol></section>
+<section id="android"><h2>Android setup</h2><p>This takes about five minutes, one time. Leave this page open while you do it.</p><ol>
+<li><a class="btn" href="/family-map-1.1.3.apk">Download the app (1.1.3)</a><br><span class="small soft">If it says the file might be harmful, tap <b>Download anyway</b>. Phones say that about any app that isn't from the Play Store.</span></li>
+<li>Open the download and tap <b>Install</b>. If the phone asks to allow installing from your browser, allow it. If it wants to scan the app, let it.</li>
+<li><b>Samsung phone says it's blocked?</b> Open the phone's <b>Settings</b>, then <b>Security and privacy</b>, then <b>Auto Blocker</b>. Turn it off, install the app, then turn it back on.</li>
+<li>Come back to this page and tap this. In the app, tap <b>Connect</b>.<br><a id="open" class="btn main">Connect the app</a></li>
+<li>Tap <b>Allow location</b>. Pick <b>Precise</b> and <b>While using the app</b>.</li>
+<li>Tap <b>Allow all the time</b>, and pick <b>Allow all the time</b> on the screen that opens. Then go back to the app.</li>
+<li>Tap <b>Let it run</b> and allow it, so it can check in with the phone asleep.</li>
+<li>It worked when the app says <b>On. Checks in when you move</b> and shows a last check-in time.</li></ol>
+<details><summary>Something not working?</summary>
+<p><b>Still the old version after an update:</b> download it again and open the file with the newest number in its name. The version is at the bottom of the app.</p>
+<p><b>Says "Not checking in yet":</b> one of the location steps isn't done. The app shows a button for the next one.</p>
+<p><b>Your spot stops updating:</b> open the app. It shows a button if something got turned off. Then tap <b>Check in now</b>.</p></details></section>
 <div class="box setup"><h2>Send my spot right now</h2><p>Works on any phone, no setup.</p><div class="row"><button id="now" type="button">Send my spot</button></div><p id="sent" role="status"></p></div>
 <p class="setup"><button id="other" type="button"></button></p></div></main><script type="module" src="/join.js"></script></body></html>
